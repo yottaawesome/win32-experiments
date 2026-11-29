@@ -139,6 +139,9 @@ export namespace StronglyTypedExceptionHandling
 		Win32::SystemCodes::InvalidParameter 
 	};
 
+	// We use an object instead of a function to allow brace initialisation, which in turn gurantees 
+	// left-to-right evaluation of the parameters, which is important for developer ergonomics and
+	// to prevent surprises with GetLastError() getting wiped during argument evaluation.
 	struct Win32Check
 	{
 		constexpr Win32Check(Win32::DWORD errorCode, std::string_view msg, std::source_location loc = std::source_location::current())
