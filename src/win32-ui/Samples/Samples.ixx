@@ -1,0 +1,9 @@
+export module Samples;
+export import :BasicWindow;
+export import :ChildControls;
+export import :Gradient;
+export import :LatestSample;
+export import :ObjectOrientedControl;
+export import :ObjectOrientedWindow;
+export import :ObjectOrientedWindowTemplate;
+export import :SubclassControl;

@@ -1,5 +1,9 @@
+#pragma comment(lib, "Comctl32.lib")
+// See https://stackoverflow.com/questions/4308503/how-to-enable-visual-styles-without-a-manifest
+//#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
+
 import std;
-import samples;
+import Samples;
 
 void TestException()
 {
@@ -30,16 +34,16 @@ void TestException()
 
     try
     {
-        int* x = nullptr;
-        int y = *x;
+        auto x = static_cast<int*>(nullptr);
+        auto y = *x;
     }
     catch (...)
     {
-        int y = 10;
+        auto y = 10;
     }
 }
 
-int main()
+auto main() -> int
 {
 	return LatestSample::Run();
     //return BasicWindow::Run();
