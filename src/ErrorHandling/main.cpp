@@ -4,6 +4,7 @@ import ErrorHandling;
 
 auto main() -> int
 {
+    StronglyTypedExceptionHandling::Run();
     return 0;
 }
 

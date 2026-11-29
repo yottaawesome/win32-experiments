@@ -38,4 +38,14 @@ export namespace Win32
 		constexpr auto IgnoreInserts = FORMAT_MESSAGE_IGNORE_INSERTS;
 		constexpr auto FromHModule = FORMAT_MESSAGE_FROM_HMODULE;
 	}
+
+	namespace SystemCodes
+	{
+		enum
+		{
+			FileNotFound = ERROR_FILE_NOT_FOUND,
+			AccessDenied = ERROR_ACCESS_DENIED,
+			InvalidParameter = ERROR_INVALID_PARAMETER
+		};
+	}
 }
