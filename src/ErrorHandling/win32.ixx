@@ -4,7 +4,7 @@ module;
 #include <Windows.h>
 #include <Psapi.h>
 
-export module win32;
+export module Win32;
 
 export namespace Win32
 {
