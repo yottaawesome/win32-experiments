@@ -93,10 +93,10 @@ R"(hello from the exception handler!
 
 export namespace StronglyTypedExceptionHandling
 {
-	class Win32Exception : public std::runtime_error
+	class Win32Error : public std::runtime_error
 	{
 	public:
-		Win32Exception(Win32::DWORD errorCode, std::string_view msg, std::source_location loc = std::source_location::current())
+		Win32Error(Win32::DWORD errorCode, std::string_view msg, std::source_location loc = std::source_location::current())
 			: runtime_error{ Format(errorCode, msg, loc) }
 			, m_errorCode{ errorCode }
 		{}
@@ -125,11 +125,11 @@ export namespace StronglyTypedExceptionHandling
 	};
 
 	template<Win32::DWORD VErrorCode>
-	class TypedWin32Exception : public Win32Exception
+	class TypedWin32Error : public Win32Error
 	{
 	public:
-		TypedWin32Exception(std::string_view msg, std::source_location loc = std::source_location::current())
-			: Win32Exception{ VErrorCode, msg, loc }
+		TypedWin32Error(std::string_view msg, std::source_location loc = std::source_location::current())
+			: Win32Error{ VErrorCode, msg, loc }
 		{}
 	};
 
@@ -150,9 +150,9 @@ export namespace StronglyTypedExceptionHandling
 				return;
 			[&]<size_t...Ix>(std::index_sequence<Ix...>)
 			{
-				((KnownErrorCodes[Ix] == errorCode ? throw TypedWin32Exception<KnownErrorCodes[Ix]>{ msg, loc } : void()), ...);
+				((KnownErrorCodes[Ix] == errorCode ? throw TypedWin32Error<KnownErrorCodes[Ix]>{ msg, loc } : void()), ...);
 			}(std::make_index_sequence<KnownErrorCodes.size()>{});
-			throw Win32Exception{ errorCode, msg, loc };
+			throw Win32Error{ errorCode, msg, loc };
 		}
 	};
 
@@ -162,11 +162,11 @@ export namespace StronglyTypedExceptionHandling
 		{
 			Win32Check{ Win32::SystemCodes::FileNotFound, "This is a test error" };
 		}
-		catch (const TypedWin32Exception<Win32::SystemCodes::FileNotFound>& e)
+		catch (const TypedWin32Error<Win32::SystemCodes::FileNotFound>& e)
 		{
 			std::println("Caught a TypedWin32Exception for FileNotFound: {}", e.what());
 		}
-		catch (const Win32Exception& e)
+		catch (const Win32Error& e)
 		{
 			std::println("Caught a Win32Exception: {}", e.what());
 		}
