@@ -240,7 +240,7 @@ namespace
 		FreeLibrary(module);
 	}
 
-	using Transform = int (*)(int);
+	using Transform = auto(*)(int)->int;
 
 	__declspec(noinline) int DoubleValue(const int value)
 	{
