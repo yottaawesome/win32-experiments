@@ -283,6 +283,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ControlToolbar", "ControlTo
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MultiControlSamples", "ProgressBar\ProgressBar.vcxproj", "{C92065A1-1222-4F78-995D-95EB793E5E2C}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ProcessMitigations", "ProcessMitigations\ProcessMitigations.vcxproj", "{A845A54D-C82E-4B3A-871F-569DB2C0341A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -749,6 +751,10 @@ Global
 		{C92065A1-1222-4F78-995D-95EB793E5E2C}.Debug|x64.Build.0 = Debug|x64
 		{C92065A1-1222-4F78-995D-95EB793E5E2C}.Release|x64.ActiveCfg = Release|x64
 		{C92065A1-1222-4F78-995D-95EB793E5E2C}.Release|x64.Build.0 = Release|x64
+		{A845A54D-C82E-4B3A-871F-569DB2C0341A}.Debug|x64.ActiveCfg = Debug|x64
+		{A845A54D-C82E-4B3A-871F-569DB2C0341A}.Debug|x64.Build.0 = Debug|x64
+		{A845A54D-C82E-4B3A-871F-569DB2C0341A}.Release|x64.ActiveCfg = Release|x64
+		{A845A54D-C82E-4B3A-871F-569DB2C0341A}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -873,6 +879,7 @@ Global
 		{A99CE0C7-0E71-40C4-B32E-EBCF7495FE85} = {D5EBBA98-804C-4BCE-970F-09317CD2E609}
 		{3D537BBD-81A6-4617-B246-EDB2280D6E58} = {A730DB0E-77C7-41FF-BCCA-BDDDA1E85096}
 		{C92065A1-1222-4F78-995D-95EB793E5E2C} = {A730DB0E-77C7-41FF-BCCA-BDDDA1E85096}
+		{A845A54D-C82E-4B3A-871F-569DB2C0341A} = {7562C59E-925D-4A50-9239-384F3C7CFFD7}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {028AE3A0-0A0A-4C75-9FEE-8AA62444317F}
