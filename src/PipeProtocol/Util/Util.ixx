@@ -1,0 +1,9 @@
+export module PipeProtocol:Util;
+export import :Util.BorrowedHandle;
+export import :Util.BufferedOutput;
+export import :Util.CircularBuffer;
+export import :Util.Duration;
+export import :Util.Functions;
+export import :Util.Math;
+export import :Util.Misc;
+export import :Util.SaturatingArithmetic;

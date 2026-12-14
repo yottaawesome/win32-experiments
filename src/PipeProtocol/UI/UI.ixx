@@ -1,0 +1,4 @@
+export module PipeProtocol:UI;
+export import :UI.ControlWindow;
+export import :UI.TopLevelWindow;
+export import :UI.Window;
