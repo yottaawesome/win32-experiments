@@ -44,6 +44,16 @@ temporary profile may remain and can be removed with
 `DeleteAppContainerProfile` or the corresponding Windows profile-management
 tooling.
 
+## Source layout
+
+`main.cpp` imports the C++20 module `PrivilegedBrokerWorker`, whose only
+export is `PrivilegedBrokerWorker::RunApplication`. The `Broker` and `Worker`
+partitions implement the two modes and share the `Pipe` and `Protocol`
+partitions. `WorkerProcess` configures and launches the worker, `Sandbox`
+checks its token, and `AppContainerProfile` manages the temporary profile.
+The remaining partitions provide error handling, handle ownership, and the
+Win32 SDK bindings.
+
 ## Security properties being demonstrated
 
 The anonymous-pipe handles are capabilities: the worker can use them because
