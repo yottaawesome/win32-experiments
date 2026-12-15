@@ -40,7 +40,7 @@ export namespace MainApp
 		void Initialize()
 		{
 			Win32::InitCommonControls();
-			m_mainWindow.emplace(UI::WndCreateParams{});
+			m_mainWindow.emplace(UI::TopLevelCreateParams{.Title = L"Pipe Protocol"});
 		}
 
 	private:
