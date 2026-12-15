@@ -41,6 +41,31 @@ export namespace UI
 			Initialize(static_cast<WindowCreateParams>(std::move(params)));
 		}
 
+		[[nodiscard]]
+		constexpr auto GetClassName(this auto&&) noexcept -> std::wstring_view
+		{
+			return L"TopLevelWindow";
+		}
+
+		[[nodiscard]]
+		auto GetWndClassExW(this auto&& self) noexcept -> Win32::WNDCLASSEXW
+		{
+			return WNDCLASSEXW{
+				.cbSize = sizeof(WNDCLASSEXW),
+				.style = 0,
+				.lpfnWndProc = WndProc<std::remove_cvref_t<decltype(self)>>,
+				.cbClsExtra = 0,
+				.cbWndExtra = 0,
+				.hInstance = Win32::GetModuleHandleW(nullptr),
+				.hIcon = nullptr,
+				.hCursor = nullptr,
+				.hbrBackground = static_cast<Win32::HBRUSH>(Win32::GetStockObject(Win32::Brushes::White)),
+				.lpszMenuName = nullptr,
+				.lpszClassName = self.GetClassName().data(),
+				.hIconSm = nullptr
+			};
+		}
+
 		auto HandleMessage(TypedWindowMessage<Win32::Messages::Destroy> message) -> std::optional<Win32::LRESULT>
 		{
 			Win32::PostQuitMessage(0);

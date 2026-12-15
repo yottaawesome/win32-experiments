@@ -50,25 +50,6 @@ export namespace UI
 			return L"CustomWindow";
 		}
 
-		[[nodiscard]]
-		auto GetWndClassExW(this auto&& self) -> Win32::WNDCLASSEXW
-		{
-			return WNDCLASSEXW{
-				.cbSize = sizeof(WNDCLASSEXW),
-				.style = 0,
-				.lpfnWndProc = WndProc<std::remove_cvref_t<decltype(self)>>,
-				.cbClsExtra = 0,
-				.cbWndExtra = 0,
-				.hInstance = Win32::GetModuleHandleW(nullptr),
-				.hIcon = nullptr,
-				.hCursor = nullptr,
-				.hbrBackground = static_cast<Win32::HBRUSH>(Win32::GetStockObject(Win32::Brushes::White)),
-				.lpszMenuName = nullptr,
-				.lpszClassName = self.GetClassName().data(),
-				.hIconSm = nullptr
-			};
-		}
-
 		void Initialize(this auto&& self, const WindowCreateParams& params)
 		{
 			constexpr auto HasWndClassExW = 
