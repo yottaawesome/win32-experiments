@@ -36,20 +36,15 @@ export namespace UI
 	class CustomWindow : public Window
 	{
 	public:
-		~CustomWindow()
-		{
-			m_hwnd.reset();
-		}
-
 		constexpr CustomWindow() = default;
 
-	protected:
 		[[nodiscard]]
 		constexpr auto GetClassName(this auto&&) noexcept -> std::wstring_view
 		{
 			return L"CustomWindow";
 		}
 
+	protected:
 		void Initialize(this auto&& self, const WindowCreateParams& params)
 		{
 			constexpr auto HasWndClassExW = 
