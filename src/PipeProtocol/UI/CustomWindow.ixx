@@ -2,6 +2,7 @@ export module PipeProtocol:UI.CustomWindow;
 import std;
 import Win32;
 import :UI.Window;
+import :UI.Messaging;
 
 export namespace UI
 {
@@ -122,24 +123,47 @@ export namespace UI
 			Win32::LPARAM lParam
 		) -> Win32::LRESULT
 		{
-			switch (message)
-			{
-				case Win32::Messages::Destroy:
-				{
-					if (auto self = reinterpret_cast<TDerived*>(Win32::GetWindowLongPtrW(hwnd, Win32::Gwlp::UserData)); self)
-					{
-						self->HandleMessage(hwnd, message, wParam, lParam);
-						Win32::SetWindowLongPtrW(hwnd, Win32::Gwlp::UserData, 0);
-						self->m_hwnd.release();
-					}
-					return 0;
-				}
+			// If no self is attached to the HWND, just forward to DefWindowProcW().
+			auto self = reinterpret_cast<TDerived*>(Win32::GetWindowLongPtrW(hwnd, Win32::Gwlp::UserData));
+			if (not self)
+				return Win32::DefWindowProcW(hwnd, message, wParam, lParam);
 
-				default:
-				{
-					return Win32::DefWindowProcW(hwnd, message, wParam, lParam);
-				}
+			// Destroy messages are special, because we need to detach the self pointer from the window
+			// to prevent a double delete when the window is destructed. We still check to see if the 
+			// derived class has a handler for the destroy message.
+			if (message == Win32::Messages::Destroy)
+			{
+				constexpr auto HandlesDestroyMessage = requires { self->HandleMessage(DestroyMessage{}); };
+				if constexpr (HandlesDestroyMessage)
+					self->HandleMessage(DestroyMessage{.Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
+				Win32::SetWindowLongPtrW(hwnd, Win32::Gwlp::UserData, 0);
+				self->m_hwnd.release();
+				return 0;
 			}
+
+			// This is the default case and the main dispatching mechanism. We check to see if the derived 
+			// class has a handler for the typed message, and if so, we call it. If not, we forward to 
+			// DefWindowProcW.
+			auto result =
+				[&]<size_t...Ix>(std::index_sequence<Ix...>) -> std::optional<LRESULT>
+				{
+					auto result = std::optional<LRESULT>{};
+					([&]<typename TMessage = TypedWindowMessage<KnownMessages[Ix]>> -> bool
+					{
+						if (message != TMessage::Message)
+							return false;
+
+						constexpr auto TypedMessageCanBeHandled = requires { self->HandleMessage(TMessage{}); };
+						if constexpr (TypedMessageCanBeHandled)
+							result = self->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
+
+						return TypedMessageCanBeHandled;
+					}() or ...);
+
+					return result;
+				}(std::make_index_sequence<KnownMessages.size()>{});
+
+			return result ? *result : Win32::DefWindowProcW(hwnd, message, wParam, lParam);
 		}
 	};
 }

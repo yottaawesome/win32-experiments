@@ -2,6 +2,7 @@ export module PipeProtocol:UI.TopLevelWindow;
 import std;
 import Win32;
 import :UI.CustomWindow;
+import :UI.Messaging;
 
 export namespace UI
 {
@@ -40,27 +41,10 @@ export namespace UI
 			Initialize(static_cast<WindowCreateParams>(std::move(params)));
 		}
 
-		auto HandleMessage(
-			this auto&& self,
-			Win32::HWND hwnd,
-			Win32::UINT message,
-			Win32::WPARAM wParam,
-			Win32::LPARAM lParam
-		) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(TypedWindowMessage<Win32::Messages::Destroy> message) -> std::optional<Win32::LRESULT>
 		{
-			switch (message)
-			{
-				case Win32::Messages::Destroy:
-				{
-					Win32::PostQuitMessage(0);
-					return std::nullopt;
-				}
-
-				default:
-				{
-					return std::nullopt;
-				}
-			}
+			Win32::PostQuitMessage(0);
+			return std::nullopt;
 		}
 	};
 }
