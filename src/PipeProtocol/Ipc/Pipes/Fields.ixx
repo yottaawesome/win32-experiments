@@ -38,7 +38,7 @@ export namespace Ipc
 				throw Error::RuntimeError{ "String is too large to serialize" };
 			const auto stringByteSize = static_cast<std::uint32_t>(Value.size());
 
-			// Append a single byte to indicate narrow or wide string. For now, we only support narrow strings.
+			// Append a single byte to indicate narrow or wide string.
 			buffer.push_back(static_cast<std::byte>(0)); // 0 for narrow string, 1 for wide string
 
 			// Append the string length as a 32-bit unsigned integer to the buffer
@@ -56,7 +56,7 @@ export namespace Ipc
 		{
 			if (buffer.empty())
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string type" };
-			// ignore the first byte, which indicates narrow or wide string. For now, we only support narrow strings.
+			// ignore the first byte, which indicates narrow or wide string.
 			buffer.erase(buffer.begin(), buffer.begin() + 1);
 			// get the string length as a 32-bit unsigned integer from the buffer
 			if (buffer.size() < sizeof(std::uint32_t))
