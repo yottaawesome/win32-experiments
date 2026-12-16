@@ -54,6 +54,7 @@ export namespace Ipc
 		std::optional<Win32::SECURITY_ATTRIBUTES> SecurityAttributes;
 		Win32::DWORD FlagsAndAttributes = 0;
 		Win32::DWORD ConnectTimeout = 0;
+		bool MessageMode = false;
 
 		void Validate() const
 		{
@@ -121,6 +122,12 @@ export namespace Ipc
 				if (not Win32::WaitNamedPipeW(desc.Name.c_str(), desc.ConnectTimeout))
 					throw Error::Win32Error{ Win32::GetLastError(), "Timed out trying to connect client pipe" };
 			}
+		}
+		if (desc.MessageMode)
+		{
+			auto mode = Win32::DWORD{Win32::ReadMode::Message};
+			if (not Win32::SetNamedPipeHandleState(handle, &mode, nullptr, nullptr))
+				throw Error::Win32Error{ Win32::GetLastError(), "Failed to set client pipe to message mode" };
 		}
 		return Raii::Win32Handle{ handle };
 	}

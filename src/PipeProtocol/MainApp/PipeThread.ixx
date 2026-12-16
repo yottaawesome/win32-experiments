@@ -24,7 +24,7 @@ export namespace MainApp
 					auto serverPipeHandle = Ipc::CreatePipeServer(
 						Ipc::PipeServerDescription{
 							.Name = pipename,
-							.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance,
+							.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance | Win32::ReadMode::Message,
 							.PipeMode = Win32::PipeType::Message | Win32::Pipe::RejectRemoteClients,
 							.MaxInstances = 1,
 							.OutBufferSize = 4096,

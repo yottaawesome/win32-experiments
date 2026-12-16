@@ -37,7 +37,8 @@ export namespace Ipc
 						o
 					);
 					if (not succeeded)
-						throw Error::Win32Error{ Win32::GetLastError(), "Failed to write to pipe" };
+						if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
+							throw Error::Win32Error{ lastError, "Failed to write to pipe" };
 					return true;
 				}
 			);

@@ -102,6 +102,7 @@ export namespace Win32
 		::SP_DEVINFO_DATA,
 		::FILETIME,
 		::NONCLIENTMETRICSW,
+		::SetNamedPipeHandleState,
 		::GetSystemTimes,
 		::SystemParametersInfoForDpi,
 		::GetAncestor,
@@ -543,6 +544,15 @@ export namespace Win32
 		{
 			Byte = PIPE_TYPE_BYTE,
 			Message = PIPE_TYPE_MESSAGE
+		};
+	}
+
+	namespace ReadMode
+	{
+		enum : unsigned long
+		{
+			Byte = PIPE_READMODE_BYTE,
+			Message = PIPE_READMODE_MESSAGE
 		};
 	}
 
