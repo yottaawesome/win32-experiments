@@ -18,6 +18,13 @@ export namespace Ipc
 		}
 
 		[[nodiscard]]
+		auto WriteAsync(this auto&& self, std::string_view string) -> std::unique_ptr<Async::OverlappedOperation>
+		{
+			auto byteSpan = std::as_bytes(std::span{ string });
+			return self.WriteAsync(byteSpan);
+		}
+
+		[[nodiscard]]
 		auto WriteAsync(this auto&& self, std::span<const std::byte> buffer) -> std::unique_ptr<Async::OverlappedOperation>
 		{
 			auto handle = self.GetPipe();
@@ -85,9 +92,10 @@ export namespace Ipc
 			auto handle = self.GetPipe();
 			if (not handle)
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
-			auto overlappedBuffer = Async::OverlappedBuffer{};
-			overlappedBuffer.Buffer.resize(inBufferSize);
-			overlappedBuffer.Overlapped = self.ReadAsync(std::span{ overlappedBuffer.Buffer });
+			auto overlappedBuffer = Async::OverlappedBuffer{ 
+				inBufferSize, 
+				[&self](std::vector<std::byte>& buffer) { return self.ReadAsync(std::span{ buffer }); } 
+			};
 
 			return overlappedBuffer;
 		}

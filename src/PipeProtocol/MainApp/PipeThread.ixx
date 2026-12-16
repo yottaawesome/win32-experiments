@@ -56,6 +56,17 @@ export namespace MainApp
 				}();
 
 			connectOp->WaitForCompletion();
+			if (not connectOp->Success())
+				throw Error::RuntimeError{ "Failed to connect pipe" };
+
+			auto writeOperation = pipeServer.WriteAsync("Lol");
+			auto readOperation = pipeClient.ReadAsync(4096);
+
+			writeOperation->WaitForCompletion();
+			readOperation.WaitForCompletion();
+
+			auto readString = readOperation.BufferAs<std::string>();
+			bool isExpected = readString == "Lol";
 		}
 
 	protected:

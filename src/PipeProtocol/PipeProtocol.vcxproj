@@ -167,6 +167,7 @@
     <ClCompile Include="Async\Events\WaitableEventView.ixx" />
     <ClCompile Include="Async\Functions.ixx" />
     <ClCompile Include="Async\Overlapped.ixx" />
+    <ClCompile Include="Async\OverlappedBuffer.ixx" />
     <ClCompile Include="Async\SlimReadWriteLock.ixx" />
     <ClCompile Include="Async\Threads.ixx" />
     <ClCompile Include="Async\ThreadSafeQueue.ixx" />
