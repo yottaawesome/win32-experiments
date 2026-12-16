@@ -110,7 +110,7 @@ export namespace Ipc
 			return true;
 		}
 
-		void Disconnect(this auto&& self) noexcept
+		void Disconnect(this auto&& self)
 		{
 			auto handle = self.GetPipe();
 			if (handle and not Win32::DisconnectNamedPipe(handle))

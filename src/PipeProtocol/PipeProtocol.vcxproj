@@ -181,6 +181,7 @@
     <ClCompile Include="Ipc\Pipes\Pipe.ixx" />
     <ClCompile Include="Ipc\Pipes\PipeFactory.ixx" />
     <ClCompile Include="Ipc\Ipc.ixx" />
+    <ClCompile Include="Ipc\Pipes\Pipes.ixx" />
     <ClCompile Include="Libs\PlatformShared.ixx" />
     <ClCompile Include="Libs\Win32.ixx" />
     <ClCompile Include="Logging\API.ixx" />
@@ -189,6 +190,8 @@
     <ClCompile Include="Logging\SimpleBufferedOutput.ixx" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MainApp\MainApp.ixx" />
+    <ClCompile Include="MainApp\PipeProtocolApp.ixx" />
+    <ClCompile Include="MainApp\PipeThread.ixx" />
     <ClCompile Include="PipeProtocol.ixx" />
     <ClCompile Include="Raii\Raii.ixx" />
     <ClCompile Include="UI\ControlWindow.ixx" />

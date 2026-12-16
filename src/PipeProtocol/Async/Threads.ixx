@@ -39,8 +39,17 @@ export namespace Async
 			return m_thread.native_handle();
 		}
 
+		auto Start(this auto&& self) -> void
+		{
+			if (self.m_thread.joinable())
+				throw Error::RuntimeError{ "Thread is already running" };
+			self.m_thread = std::jthread{ [&self] { self.Run(); } };
+		}
+
 	protected:
-		virtual void Run() = 0;
+		void Run(this auto&& self)
+		{
+		};
 
 		std::jthread m_thread;
 	};

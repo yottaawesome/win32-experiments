@@ -1,4 +1,4 @@
-export module PipeProtocol:Ipc.Pipe;
+export module PipeProtocol:Ipc.Pipes.Pipe;
 import std;
 import Win32;
 import :Error;
@@ -17,13 +17,10 @@ export namespace Ipc
 			Close();
 		}
 
-		auto Close(this auto&& self)
-		{
-			if constexpr (requires { requires self.IsServerPipe(); })
-			{
-				self.Disconnect();
-			}
-		}
+		constexpr Pipe(const Pipe&) = delete;
+		auto operator=(const Pipe&) -> Pipe & = delete;
+		constexpr Pipe(Pipe&&) = default;
+		auto operator=(Pipe&&) -> Pipe & = default;
 
 		constexpr Pipe(Raii::Win32Handle pipe)
 			: m_pipe(std::move(pipe))
@@ -39,16 +36,26 @@ export namespace Ipc
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
 		}
 
+	public:
+		auto Close(this auto&& self)
+		{
+			if constexpr (requires { requires self.IsServerPipe(); })
+			{
+				self.TryDisconnect();
+			}
+			self.m_pipe.reset();
+		}
+
 		[[nodiscard]]
 		constexpr auto GetPipe(this auto&& self) noexcept -> Win32::HANDLE
 		{
-			return self.m_pipe.GetHandle();
+			return self.m_pipe.get();
 		}
 
 	protected:
 		Raii::Win32Handle m_pipe;
 	};
 
-	using DuplexServerPipe = Pipe<AsyncInboundPipe, AsyncOutboundPipe, AsyncPipeServer>;
-	using DuplexClientPipe = Pipe<AsyncInboundPipe, AsyncOutboundPipe>;
+	using DuplexAsyncServerPipe = Pipe<AsyncInboundPipe, AsyncOutboundPipe, AsyncPipeServer>;
+	using DuplexAsyncClientPipe = Pipe<AsyncInboundPipe, AsyncOutboundPipe>;
 }

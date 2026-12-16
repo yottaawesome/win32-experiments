@@ -44,7 +44,7 @@ export namespace Raii
 		Win32Handle(const Win32Handle&) = delete;
 		Win32Handle& operator=(const Win32Handle&) = delete;
 
-		explicit Win32Handle(Win32Handle&& other) noexcept
+		Win32Handle(Win32Handle&& other) noexcept
 			: m_handle(std::exchange(other.m_handle, nullptr))
 		{}
 		auto operator=(Win32Handle&& other) noexcept -> Win32Handle&

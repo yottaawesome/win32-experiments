@@ -1,10 +1,10 @@
-export module PipeProtocol:Ipc.PipeFactory;
+export module PipeProtocol:Ipc.Pipes.PipeFactory;
 import std;
 import Win32;
 import :Raii;
 import :Error;
 
-export namespace IPC
+export namespace Ipc
 {
 	struct ValidateResult
 	{

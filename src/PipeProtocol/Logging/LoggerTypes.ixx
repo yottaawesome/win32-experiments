@@ -27,7 +27,7 @@ namespace Logging
 			auto lock = std::scoped_lock{ fileMutex };
 
 			static auto bufferedOutput =
-				SimpleBufferedOutput<std::ofstream, char>{ "DataDryverService.log", BufferSize };
+				SimpleBufferedOutput<std::ofstream, char>{ "PipeProtocol.log", BufferSize };
 			bufferedOutput.Write(
 				std::format(
 					"[{}] [{}] {}\r\n",
@@ -42,7 +42,7 @@ namespace Logging
 			auto lock = std::scoped_lock{ fileMutex };
 
 			static auto bufferedOutput =
-				SimpleBufferedOutput<std::wofstream, wchar_t>{ L"DataDryverService.log", BufferSize };
+				SimpleBufferedOutput<std::wofstream, wchar_t>{ L"PipeProtocol.log", BufferSize };
 			bufferedOutput.Write(
 				std::format(
 					L"[{}] [{}] {}\r\n",
