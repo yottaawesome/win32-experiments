@@ -3,7 +3,7 @@ import win32;
 
 struct HandleDeleter
 {
-    void operator()(Win32::HANDLE h) const noexcept
+    static void operator()(Win32::HANDLE h) noexcept
     {
         if (h and h != Win32::InvalidHandleValue)
             Win32::CloseHandle(h);
@@ -11,6 +11,7 @@ struct HandleDeleter
 };
 using UniqueHandle = std::unique_ptr<std::remove_pointer_t<Win32::HANDLE>, HandleDeleter>;
 
+[[nodiscard]]
 auto TranslateErrorCode(Win32::DWORD errorCode) -> std::string
 {
     constexpr Win32::DWORD flags =
@@ -18,7 +19,7 @@ auto TranslateErrorCode(Win32::DWORD errorCode) -> std::string
         | Win32::FormatMessageFlags::FromSystem
         | Win32::FormatMessageFlags::IgnoreInserts;
 
-    void* messageBuffer = nullptr;
+    auto messageBuffer = static_cast<void*>(nullptr);
     Win32::FormatMessageA(
         flags,
         nullptr,
@@ -34,22 +35,24 @@ auto TranslateErrorCode(Win32::DWORD errorCode) -> std::string
         return std::format("FormatMessageA() failed on code {} with error {}", errorCode, lastError);
     }
 
-    std::string msg(static_cast<char*>(messageBuffer));
+    auto msg = std::string(static_cast<char*>(messageBuffer));
     // This should never happen
     // See also https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-raisefailfastexception
     if (Win32::LocalFree(messageBuffer))
         std::abort();
 
-    std::erase_if(msg, [](const char x) { return x == '\n' || x == '\r'; });
+	while (not msg.empty() and (msg.back() == '\n' or msg.back() == '\r'))
+		msg.pop_back();
     return msg;
 }
 
 struct Win32Error final : std::runtime_error
 {
     Win32Error(Win32::DWORD errorCode, std::string_view msg, std::source_location loc = std::source_location::current())
-        : std::runtime_error(Format(errorCode, msg, loc))
+        : std::runtime_error{Format(errorCode, msg, loc)}
     { }
 
+    [[nodiscard]]
     static auto Format(Win32::DWORD errorCode, std::string_view msg, std::source_location loc) -> std::string
     {
         return std::format(
@@ -74,7 +77,8 @@ struct Overlapped : Win32::OVERLAPPED
         ServerConnected = UniqueHandle(hEvent);
     }
 
-    bool Wait(Win32::DWORD millis)
+    [[nodiscard]]
+    auto Wait(Win32::DWORD millis) const -> bool
     {
         auto waitStatus = Win32::WaitForSingleObject(ServerConnected.get(), millis);
         return waitStatus == Win32::WaitObject0;
@@ -89,9 +93,10 @@ namespace PipeOperations
     constexpr auto PipeSize = BufferSize;
     constexpr std::wstring_view pipeName = LR"(\\.\pipe\thynamedpipe)";
     
+    [[nodiscard]]
     auto OpenServerPipe() -> UniqueHandle
     {
-        Win32::HANDLE serverPipe = Win32::CreateNamedPipeW(
+        auto serverPipe = Win32::CreateNamedPipeW(
             pipeName.data(),             // pipe name 
             Win32::Pipes::OpenMode::Mode::Duplex | Win32::Pipes::OpenMode::Flags::Overlapped,       // read/write access 
             Win32::Pipes::PipeMode::Type::Message | Win32::Pipes::PipeMode::Read::Message,      // message type pipe 
@@ -102,13 +107,14 @@ namespace PipeOperations
             nullptr
         );
         if (not serverPipe or serverPipe == Win32::InvalidHandleValue)
-            throw Win32Error(Win32::GetLastError(), "CreateNamedPipeW() failed");
-        return UniqueHandle(serverPipe);
+            throw Win32Error{Win32::GetLastError(), "CreateNamedPipeW() failed"};
+        return UniqueHandle{serverPipe};
     }
 
+    [[nodiscard]]
     auto OpenClientPipe() -> UniqueHandle
     {
-        Win32::HANDLE clientPipe = Win32::CreateFileW(
+        auto clientPipe = Win32::CreateFileW(
             pipeName.data(),   // pipe name 
             Win32::AccessRights::GenericRead | Win32::AccessRights::GenericWrite,
             0,              // no sharing 
@@ -118,19 +124,19 @@ namespace PipeOperations
             nullptr
         );
         if (not clientPipe or clientPipe == Win32::InvalidHandleValue)
-            throw Win32Error(Win32::GetLastError(), "CreateFile() failed");
+            throw Win32Error{Win32::GetLastError(), "CreateFile() failed"};
 
-        Win32::DWORD dwMode = Win32::Pipes::PipeMode::Read::Message;
-        Win32::BOOL success = Win32::SetNamedPipeHandleState(
+        auto dwMode = Win32::DWORD{Win32::Pipes::PipeMode::Read::Message};
+        auto success = Win32::SetNamedPipeHandleState(
             clientPipe,    // pipe handle 
             &dwMode,  // new pipe mode 
             nullptr,     // don't set maximum bytes 
             nullptr
         );
         if (not success)
-            throw Win32Error(Win32::GetLastError(), "SetNamedPipeHandleState() failed");
+            throw Win32Error{Win32::GetLastError(), "SetNamedPipeHandleState() failed"};
 
-        return UniqueHandle(clientPipe);
+        return UniqueHandle{clientPipe};
     }
 
     enum class MessageType
@@ -151,14 +157,15 @@ namespace PipeOperations
         Subtype Subtype = Subtype::Unset;
     };
 
+    [[nodiscard]]
     auto ReadPipe(Win32::HANDLE pipe) -> std::vector<std::byte>
     {
-        std::vector<std::byte> returnBuffer{ BufferSize };
-        Win32::DWORD totalBytesRead = 0;
+        auto returnBuffer = std::vector<std::byte>{ BufferSize };
+        auto totalBytesRead = Win32::DWORD{};
         while (true)
         {
-            Win32::DWORD bytesRead = 0;
-            Win32::BOOL success = Win32::ReadFile(
+            auto bytesRead = Win32::DWORD{};
+            auto success = Win32::ReadFile(
                 pipe,    // pipe handle 
                 returnBuffer.data() + totalBytesRead,    // buffer to receive reply 
                 BufferSize,  // size of buffer 
@@ -171,24 +178,25 @@ namespace PipeOperations
                 returnBuffer.resize(totalBytesRead);
                 return returnBuffer;
             }
-            if (Win32::DWORD lastError = Win32::GetLastError(); lastError != Win32::ErrorCodes::MoreData)
-                throw Win32Error(lastError, "ReadFile() failed.");
+            if (auto lastError = Win32::GetLastError(); lastError != Win32::ErrorCodes::MoreData)
+                throw Win32Error{lastError, "ReadFile() failed."};
             returnBuffer.resize(returnBuffer.size() + BufferSize);
         }
     }
 
+    [[nodiscard]]
     auto ReadWithHeader(Win32::HANDLE pipe) -> std::pair<Header, std::vector<std::byte>>
     {
-        std::vector data = ReadPipe(pipe);
+        auto data = ReadPipe(pipe);
         if (data.size() < sizeof(Header))
             return {};
         return { *reinterpret_cast<Header*>(data.data()), { data.begin() + sizeof(Header), data.end()} };
     }
 
-    auto WritePipe(Win32::HANDLE pipe, const std::vector<std::byte>& data)
+    auto WritePipe(Win32::HANDLE pipe, const std::vector<std::byte>& data) -> void
     {
-        Win32::DWORD bytesWritten = 0;
-        Win32::BOOL success = Win32::WriteFile(
+        auto bytesWritten = Win32::DWORD{};
+        auto success = Win32::WriteFile(
             pipe,                  // pipe handle 
             data.data(),             // message 
             static_cast<Win32::DWORD>(data.size()),              // message length 
@@ -196,13 +204,13 @@ namespace PipeOperations
             nullptr                 // not overlapped 
         );                  
         if (not success)
-            throw Win32Error(Win32::GetLastError(), "WriteFile() failed.");
+            throw Win32Error{Win32::GetLastError(), "WriteFile() failed."};
     }
 
-    auto WriteWithHeader(Win32::HANDLE pipe, const std::vector<std::byte>& data)
+    auto WriteWithHeader(Win32::HANDLE pipe, const std::vector<std::byte>& data) -> void
     {
-        std::vector<std::byte> dataWithHeader(sizeof(Header) + data.size());
-        Header* header = new (dataWithHeader.data()) Header{ .Type = MessageType::TypeB, .Subtype = Subtype::TypeA };
+        auto dataWithHeader = std::vector<std::byte>(sizeof(Header) + data.size());
+        auto header = new (dataWithHeader.data()) Header{ .Type = MessageType::TypeB, .Subtype = Subtype::TypeA };
         dataWithHeader.insert(dataWithHeader.begin() + sizeof(Header), data.begin(), data.end());
         WritePipe(pipe, dataWithHeader);
     }
@@ -210,7 +218,7 @@ namespace PipeOperations
     template<bool VUseK32>
     void PrintProcessPath(Win32::HANDLE hProcess)
     {
-        std::string stringBuffer(2048, '\0');
+        auto stringBuffer = std::string(2048, '\0');
         if constexpr (VUseK32)
         {
             if (not Win32::K32GetProcessImageFileNameA(hProcess, stringBuffer.data(), static_cast<Win32::DWORD>(stringBuffer.size())))
@@ -222,7 +230,7 @@ namespace PipeOperations
         }
         else
         {
-            Win32::DWORD size = static_cast<Win32::DWORD>(stringBuffer.size());
+            auto size = static_cast<Win32::DWORD>(stringBuffer.size());
             if (not Win32::QueryFullProcessImageNameA(hProcess, 0, stringBuffer.data(), &size))
             {
                 std::println("QueryFullProcessImageNameA() failed {}", Win32::GetLastError());
@@ -231,13 +239,13 @@ namespace PipeOperations
             stringBuffer.resize(size);
         }
         std::println("Client path is {}", stringBuffer);
-        std::filesystem::path p(stringBuffer);
+        auto p = std::filesystem::path(stringBuffer);
         std::println("Does this path exist: {}", std::filesystem::exists(p));
     }
 
     void PrintClientId(Win32::HANDLE serverPipe)
     {
-        unsigned long clientProcessId;
+        auto clientProcessId = unsigned long{};
         if (not Win32::GetNamedPipeClientProcessId(serverPipe, &clientProcessId))
         {
             std::println("GetNamedPipeClientProcessId() failed: {}", Win32::GetLastError());
@@ -245,7 +253,7 @@ namespace PipeOperations
         }
         std::println("Connecting client process ID is {}", clientProcessId);
 
-        UniqueHandle hProcess(Win32::OpenProcess(Win32::ProcessQueryLimitedInformation, false, clientProcessId));
+        auto hProcess = UniqueHandle{Win32::OpenProcess(Win32::ProcessQueryLimitedInformation, false, clientProcessId)};
         if (not hProcess)
         {
             std::println("OpenProcess() failed: {}", Win32::GetLastError());
@@ -261,35 +269,40 @@ namespace PipeOperations
 auto main() -> int
 try
 {
-    UniqueHandle serverPipe = PipeOperations::OpenServerPipe();
+    auto serverPipe = PipeOperations::OpenServerPipe();
 
-    Overlapped serverConnected{};
-    Win32::BOOL connStatus = Win32::ConnectNamedPipe(serverPipe.get(), &serverConnected);
-    if(auto lastError = GetLastError(); lastError != Win32::ErrorCodes::IoPending)
-        throw Win32Error(lastError, "ConnectNamedPipe() failed");
+    auto clientPipe = 
+        [&serverPipe] -> UniqueHandle
+        {
+            auto serverConnected = Overlapped{};
+            auto connStatus = Win32::ConnectNamedPipe(serverPipe.get(), &serverConnected);
+            if (auto lastError = GetLastError(); lastError != Win32::ErrorCodes::IoPending)
+                throw Win32Error{ lastError, "ConnectNamedPipe() failed" };
 
-    UniqueHandle clientPipe = PipeOperations::OpenClientPipe();
-    if (serverConnected.Wait(Win32::Infinite))
-        std::println("Connection wait was successful.");
-
+            auto clientPipe = PipeOperations::OpenClientPipe();
+            if (serverConnected.Wait(Win32::Infinite))
+                std::println("Connection wait was successful.");
+		    return clientPipe;
+        }();
+    
     PipeOperations::PrintClientId(serverPipe.get());
 
-    std::string msg = "Hello, world!";
-    std::vector<std::byte> data = msg
+    auto msg = std::string{"Hello, world!"};
+    auto data = msg
         | std::ranges::views::transform([](char c) { return static_cast<std::byte>(c); })
         | std::ranges::to<std::vector<std::byte>>();
     if constexpr (false)
     {
         PipeOperations::WritePipe(serverPipe.get(), data);
-        std::vector<std::byte> readData = PipeOperations::ReadPipe(clientPipe.get());
-        std::string readString{ reinterpret_cast<char*>(readData.data()), readData.size() };
+        auto readData = PipeOperations::ReadPipe(clientPipe.get());
+        auto readString = std::string{ reinterpret_cast<char*>(readData.data()), readData.size() };
         std::println("Read back {}", readString);
     }
     else
     {
         PipeOperations::WriteWithHeader(serverPipe.get(), data);
-        std::pair readOperation = PipeOperations::ReadWithHeader(clientPipe.get());
-        std::string readString{ reinterpret_cast<char*>(readOperation.second.data()), readOperation.second.size() };
+        auto readOperation = PipeOperations::ReadWithHeader(clientPipe.get());
+        auto readString = std::string{ reinterpret_cast<char*>(readOperation.second.data()), readOperation.second.size() };
         std::println(
 R"(Read message:
  -> Header type {}

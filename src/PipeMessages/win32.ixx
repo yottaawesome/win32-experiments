@@ -89,7 +89,7 @@ export namespace Win32
 			}
 			namespace Read
 			{
-				enum
+				enum : unsigned long
 				{
 					Byte = PIPE_READMODE_BYTE,
 					Message = PIPE_READMODE_MESSAGE
