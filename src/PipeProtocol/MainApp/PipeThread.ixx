@@ -24,8 +24,8 @@ export namespace MainApp
 					auto serverPipeHandle = Ipc::CreatePipeServer(
 						Ipc::PipeServerDescription{
 							.Name = pipename,
-							.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance | Win32::ReadMode::Message,
-							.PipeMode = Win32::PipeType::Message | Win32::Pipe::RejectRemoteClients,
+							.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance,
+							.PipeMode = Win32::PipeType::Message | Win32::Pipe::RejectRemoteClients | Win32::ReadMode::Message,
 							.MaxInstances = 1,
 							.OutBufferSize = 4096,
 							.InBufferSize = 4096,
@@ -50,7 +50,8 @@ export namespace MainApp
 							.Name = pipename,
 							.DesiredAccess = Win32::AccessRights::GenericRead | Win32::AccessRights::GenericWrite,
 							.FlagsAndAttributes = Win32::FileFlags::Overlapped | Win32::Security::Identification,
-							.ConnectTimeout = 5000
+							.ConnectTimeout = 5000,
+							.MessageMode = true
 						});
 				}();
 

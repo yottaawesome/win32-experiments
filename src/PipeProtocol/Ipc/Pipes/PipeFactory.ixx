@@ -123,12 +123,14 @@ export namespace Ipc
 					throw Error::Win32Error{ Win32::GetLastError(), "Timed out trying to connect client pipe" };
 			}
 		}
+
+		auto result = Raii::Win32Handle{ handle };
 		if (desc.MessageMode)
 		{
 			auto mode = Win32::DWORD{Win32::ReadMode::Message};
-			if (not Win32::SetNamedPipeHandleState(handle, &mode, nullptr, nullptr))
+			if (not Win32::SetNamedPipeHandleState(result.get(), &mode, nullptr, nullptr))
 				throw Error::Win32Error{ Win32::GetLastError(), "Failed to set client pipe to message mode" };
 		}
-		return Raii::Win32Handle{ handle };
+		return result;
 	}
 }

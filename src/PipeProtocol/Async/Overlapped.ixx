@@ -52,6 +52,8 @@ export namespace Async
 			m_error = Win32::SystemCodes::IoPending;
 			auto succeeded = std::invoke(std::forward<decltype(operation)>(operation), m_file.get(), &m_overlapped);
 			m_error = succeeded ? Win32::SystemCodes::NoError : Win32::GetLastError();
+			if (m_error == Win32::SystemCodes::NoError)
+				Win32::SetEvent(m_event.get());
 		}
 
 		auto InProgress() const noexcept -> bool
@@ -79,6 +81,8 @@ export namespace Async
 		{
 			if (not m_started)
 				throw Error::RuntimeError{ "Overlapped operation has not been started" };
+			if (Finished())
+				return true;
 			auto waitResult = Win32::WaitForSingleObjectEx(m_event.get(), timeoutMilliseconds, false);
 			if (waitResult == Win32::WaitResult::Failed)
 				throw Error::Win32Error{ Win32::GetLastError(), "WaitForSingleObjectEx() failed" };
@@ -92,7 +96,8 @@ export namespace Async
 		{
 			if (not m_started)
 				throw Error::RuntimeError{ "Overlapped operation has not been started" };
-
+			if (Finished())
+				return true;
 			auto started = std::chrono::steady_clock::now();
 			auto remaining = timeoutMilliseconds;
 			while (InProgress())
@@ -161,26 +166,32 @@ export namespace Async
 		std::vector<std::byte> Buffer;
 		std::unique_ptr<Async::OverlappedOperation> Overlapped;
 
-		template<typename T>
+		template<typename T> 
+		[[nodiscard]]
 		auto BufferAs() -> T
 		{
-			return T{Buffer.begin(), Buffer.end()};
+			auto bytesRead = Overlapped->BytesReadOrWritten();
+			return T{Buffer.begin(), Buffer.begin() + bytesRead};
 		}
 
-		template<>
+		template<> 
+		[[nodiscard]]
 		auto BufferAs<std::string>() -> std::string
 		{
+			auto bytesRead = Overlapped->BytesReadOrWritten();
 			return std::string{ 
 				reinterpret_cast<const char*>(Buffer.data()),
-				reinterpret_cast<const char*>(Buffer.data() + Buffer.size()) };
+				reinterpret_cast<const char*>(Buffer.data() + bytesRead) };
 		}
 
-		template<>
+		template<> 
+		[[nodiscard]]
 		auto BufferAs<std::wstring>() -> std::wstring
 		{
+			auto bytesRead = Overlapped->BytesReadOrWritten();
 			return std::wstring{
 				reinterpret_cast<const wchar_t*>(Buffer.data()),
-				reinterpret_cast<const wchar_t*>(Buffer.data() + Buffer.size()) };
+				reinterpret_cast<const wchar_t*>(Buffer.data() + bytesRead) };
 		}
 	};
 }

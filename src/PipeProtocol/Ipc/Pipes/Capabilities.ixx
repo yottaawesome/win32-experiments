@@ -36,10 +36,12 @@ export namespace Ipc
 						std::addressof(bytesWritten),
 						o
 					);
-					if (not succeeded)
-						if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
-							throw Error::Win32Error{ lastError, "Failed to write to pipe" };
-					return true;
+					if (succeeded)
+						return true;
+					// in progress
+					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
+						throw Error::Win32Error{ lastError, "Failed to write to pipe" };
+					return false;
 				}
 			);
 		}
@@ -66,9 +68,12 @@ export namespace Ipc
 						std::addressof(bytesRead),
 						o
 					);
-					if (not succeeded and Win32::GetLastError() != Win32::SystemCodes::IoPending)
-						throw Error::Win32Error{ Win32::GetLastError(), "Failed to read from pipe" };
-					return true;
+					if (succeeded)
+						return true;
+					// in progress
+					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
+						throw Error::Win32Error{ lastError, "Failed to read from pipe" };
+					return false;
 				}
 			);
 		}
@@ -93,9 +98,12 @@ export namespace Ipc
 						std::addressof(bytesRead),
 						o
 					);
-					if (not succeeded and Win32::GetLastError() != Win32::SystemCodes::IoPending)
-						throw Error::Win32Error{ Win32::GetLastError(), "Failed to read from pipe" };
-					return true;
+					if (succeeded)
+						return true;
+					// in progress
+					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
+						throw Error::Win32Error{ lastError, "Failed to read from pipe" };
+					return false;
 				}
 			);
 
@@ -140,13 +148,14 @@ export namespace Ipc
 					if (auto succeeded = Win32::ConnectNamedPipe(h, o); succeeded)
 						return true;
 
-					switch (auto lastError = (Win32::GetLastError()); lastError)
+					switch (auto lastError = Win32::GetLastError(); lastError)
 					{
-					case Win32::SystemCodes::IoPending:
-					case Win32::SystemCodes::PipeConnected:
-						return true;
-					default:
-						throw Error::Win32Error{ lastError, "Failed to connect named pipe" };
+						case Win32::SystemCodes::IoPending:
+							return false;
+						case Win32::SystemCodes::PipeConnected:
+							return true;
+						default:
+							throw Error::Win32Error{ lastError, "Failed to connect named pipe" };
 					};
 				}
 			);
