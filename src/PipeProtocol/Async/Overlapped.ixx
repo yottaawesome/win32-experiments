@@ -160,13 +160,13 @@ export namespace Async
 		mutable Win32::DWORD m_error = Win32::SystemCodes::NoError;
 	};
 
-	struct BufferAndOverlapped
+	struct OverlappedBuffer
 	{
-		BufferAndOverlapped() = default;
-		BufferAndOverlapped(const BufferAndOverlapped&) = delete;
-		auto operator=(const BufferAndOverlapped&) -> BufferAndOverlapped & = delete;
-		BufferAndOverlapped(BufferAndOverlapped&&) = default;
-		auto operator=(BufferAndOverlapped&& other) noexcept -> BufferAndOverlapped&
+		OverlappedBuffer() = default;
+		OverlappedBuffer(const OverlappedBuffer&) = delete;
+		auto operator=(const OverlappedBuffer&) -> OverlappedBuffer & = delete;
+		OverlappedBuffer(OverlappedBuffer&&) = default;
+		auto operator=(OverlappedBuffer&& other) noexcept -> OverlappedBuffer&
 		{
 			if (this != &other)
 			{

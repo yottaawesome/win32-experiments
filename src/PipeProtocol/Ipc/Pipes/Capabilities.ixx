@@ -80,12 +80,12 @@ export namespace Ipc
 		}
 
 		[[nodiscard]]
-		auto ReadAsync(this auto&& self, Win32::DWORD inBufferSize) -> Async::BufferAndOverlapped
+		auto ReadAsync(this auto&& self, Win32::DWORD inBufferSize) -> Async::OverlappedBuffer
 		{
 			auto handle = self.GetPipe();
 			if (not handle)
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
-			auto overlappedBuffer = Async::BufferAndOverlapped{};
+			auto overlappedBuffer = Async::OverlappedBuffer{};
 			overlappedBuffer.Buffer.resize(inBufferSize);
 			overlappedBuffer.Overlapped = self.ReadAsync(std::span{ overlappedBuffer.Buffer });
 
