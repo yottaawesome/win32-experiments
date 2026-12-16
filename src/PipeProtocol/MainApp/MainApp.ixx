@@ -3,6 +3,7 @@ import std;
 import Win32;
 import :UI;
 import :Error;
+import :Fonts;
 
 export namespace MainApp
 {
@@ -40,10 +41,14 @@ export namespace MainApp
 		void Initialize()
 		{
 			Win32::InitCommonControls();
-			m_mainWindow.emplace(UI::TopLevelCreateParams{.Title = L"Pipe Protocol"});
+			m_mainWindow.emplace(UI::TopLevelCreateParams{
+				.Title = L"Pipe Protocol"
+			});
+			m_systemFont.emplace(m_mainWindow->GetDpiForWindow());
 		}
 
 	private:
+		std::optional<Fonts::SystemFont> m_systemFont;
 		std::optional<UI::TopLevelWindow> m_mainWindow;
 	};
 }

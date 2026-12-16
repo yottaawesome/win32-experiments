@@ -6,6 +6,11 @@ import :UI.Messaging;
 
 export namespace UI
 {
+	struct Callbacks
+	{
+		std::move_only_function<void(const Win32::RECT&, unsigned)> OnDpiChanged;
+	};
+
 	struct TopLevelCreateParams
 	{
 		Win32::DWORD ExStyle = 0;
@@ -16,6 +21,7 @@ export namespace UI
 		int Width = 800;
 		int Height = 600;
 		Win32::HMENU Menu = nullptr;
+		Callbacks WindowCallbacks;
 
 		operator WindowCreateParams() const noexcept
 		{
@@ -37,6 +43,7 @@ export namespace UI
 	{
 	public:
 		TopLevelWindow(TopLevelCreateParams params)
+			: m_callbacks{ std::move(params.WindowCallbacks) }
 		{
 			Initialize(static_cast<WindowCreateParams>(std::move(params)));
 		}
@@ -66,10 +73,52 @@ export namespace UI
 			};
 		}
 
+		auto SetFontOnHierarchy(this auto&& self, Win32::HFONT font) -> decltype(self)
+		{
+			if (not self.GetHwnd())
+				return self;
+			if (not font)
+				throw Error::RuntimeError{ "Invalid font handle passed to SetFontOnHierarchy()" };
+			Win32::SendMessageW(self.GetHwnd(), Win32::Messages::SetFont, reinterpret_cast<Win32::WPARAM>(font), true);
+			Win32::EnumChildWindows(
+				self.GetHwnd(),
+				[](Win32::HWND child, Win32::LPARAM fontValue) -> Win32::BOOL
+				{
+					Win32::SendMessageW(child, Win32::Messages::SetFont, static_cast<Win32::WPARAM>(fontValue), true);
+					return true;
+				},
+				reinterpret_cast<Win32::LPARAM>(font)
+			);
+			return self;
+		}
+
 		auto HandleMessage(TypedWindowMessage<Win32::Messages::Destroy> message) -> std::optional<Win32::LRESULT>
 		{
 			Win32::PostQuitMessage(0);
 			return std::nullopt;
 		}
+
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::DpiChanged> message) -> std::optional<Win32::LRESULT>
+		{
+			auto dpi = Win32::HiWord(message.WParam);
+			const auto suggested = reinterpret_cast<const Win32::RECT*>(message.LParam);
+
+			Win32::SetWindowPos(
+				message.Hwnd,
+				nullptr,
+				suggested->left,
+				suggested->top,
+				suggested->right - suggested->left,
+				suggested->bottom - suggested->top,
+				Win32::SetWindowPosFlags::NoZOrder | Win32::SetWindowPosFlags::NoActivate);
+
+			self.SetFontOnHierarchy(dpi);
+			if (self.m_callbacks.OnDpiChanged)
+				self.m_callbacks.OnDpiChanged(*suggested, dpi);
+			return 0;
+		}
+
+	protected:
+		Callbacks m_callbacks;
 	};
 }

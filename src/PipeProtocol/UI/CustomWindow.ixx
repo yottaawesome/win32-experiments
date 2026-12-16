@@ -23,7 +23,7 @@ export namespace UI
 	struct WindowCreateParams
 	{
 		Win32::DWORD ExStyle = 0;
-		std::wstring Title = L"Window";
+		std::optional<std::wstring> Title;
 		Win32::DWORD Style = Win32::WindowStyles::OverlappedWindow | Win32::WindowStyles::Visible;
 		int X = 0;
 		int Y = 0;
@@ -42,6 +42,12 @@ export namespace UI
 		constexpr auto GetClassName(this auto&&) noexcept -> std::wstring_view
 		{
 			return L"CustomWindow";
+		}
+
+		[[nodiscard]]
+		auto GetDpiForWindow(this auto&& self) noexcept -> unsigned
+		{
+			return Win32::GetDpiForWindow(self.m_hwnd.get());
 		}
 
 	protected:
@@ -63,7 +69,7 @@ export namespace UI
 				Win32::CreateWindowExW(
 					params.ExStyle,
 					self.GetClassName().data(),
-					params.Title.data(),
+					params.Title ? params.Title->data() : nullptr,
 					params.Style,
 					params.X,
 					params.Y,
@@ -120,21 +126,32 @@ export namespace UI
 			// This is the default case and the main dispatching mechanism. We check to see if the derived 
 			// class has a handler for the typed message, and if so, we call it. If not, we forward to 
 			// DefWindowProcW.
+
 			auto result =
 				[&]<size_t...Ix>(std::index_sequence<Ix...>) -> std::optional<LRESULT>
 				{
 					auto result = std::optional<LRESULT>{};
-					([&]<typename TMessage = TypedWindowMessage<KnownMessages[Ix]>> -> bool
+					auto wasHandled = 
+						([&]<typename TMessage = TypedWindowMessage<KnownMessages[Ix]>> -> bool
+						{
+							if (message != TMessage::Message)
+								return false;
+
+							constexpr auto TypedMessageCanBeHandled = requires { self->HandleMessage(TMessage{}); };
+							if constexpr (TypedMessageCanBeHandled)
+								result = self->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
+
+							return TypedMessageCanBeHandled;
+						}() or ...);
+
+					// No strongly typed handler handled the message, but does the type support a generic handler?
+					if (not wasHandled)
 					{
-						if (message != TMessage::Message)
-							return false;
-
-						constexpr auto TypedMessageCanBeHandled = requires { self->HandleMessage(TMessage{}); };
-						if constexpr (TypedMessageCanBeHandled)
-							result = self->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
-
-						return TypedMessageCanBeHandled;
-					}() or ...);
+						constexpr auto GenericMessageCanBeHandled = 
+							requires { self->HandleMessage(Win32::HWND{}, Win32::UINT{}, Win32::WPARAM{}, Win32::LPARAM{}); };
+						if constexpr (GenericMessageCanBeHandled)
+							result = self->HandleMessage(hwnd, message, wParam, lParam);
+					}
 
 					return result;
 				}(std::make_index_sequence<KnownMessages.size()>{});

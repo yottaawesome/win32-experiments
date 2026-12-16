@@ -175,6 +175,8 @@
     <ClCompile Include="Error\Functions.ixx" />
     <ClCompile Include="Error\RuntimeError.ixx" />
     <ClCompile Include="Error\Win32Error.ixx" />
+    <ClCompile Include="Fonts\Fonts.ixx" />
+    <ClCompile Include="Fonts\SystemFont.ixx" />
     <ClCompile Include="Libs\PlatformShared.ixx" />
     <ClCompile Include="Libs\Win32.ixx" />
     <ClCompile Include="Logging\API.ixx" />
@@ -213,6 +215,9 @@
       <SubType>
       </SubType>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="App.manifest" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
