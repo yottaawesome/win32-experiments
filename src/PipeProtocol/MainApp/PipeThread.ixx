@@ -21,38 +21,40 @@ export namespace MainApp
 			auto pipeServer = 
 				[pipename] -> Ipc::DuplexAsyncServerPipe
 				{
-					auto serverPipeHandle =
-						Ipc::CreatePipeServer(
-							Ipc::PipeServerDescription{
-								.Name = pipename,
-								.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance,
-								.PipeMode = Win32::PipeType::Message | Win32::Pipe::RejectRemoteClients,
-								.MaxInstances = 1,
-								.OutBufferSize = 4096,
-								.InBufferSize = 4096,
-								.DefaultTimeout = 0,
-								.SecurityAttributes =
-									Win32::SECURITY_ATTRIBUTES{
-										.nLength = sizeof(Win32::SECURITY_ATTRIBUTES),
-										.bInheritHandle = false,
-									}
-							});
+					auto serverPipeHandle = Ipc::CreatePipeServer(
+						Ipc::PipeServerDescription{
+							.Name = pipename,
+							.OpenMode = Win32::PipeAccess::Duplex | Win32::FileFlags::Overlapped | Win32::FileFlags::FirstPipeInstance,
+							.PipeMode = Win32::PipeType::Message | Win32::Pipe::RejectRemoteClients,
+							.MaxInstances = 1,
+							.OutBufferSize = 4096,
+							.InBufferSize = 4096,
+							.DefaultTimeout = 0,
+							.SecurityAttributes =
+								Win32::SECURITY_ATTRIBUTES{
+									.nLength = sizeof(Win32::SECURITY_ATTRIBUTES),
+									.bInheritHandle = false,
+								}
+						});
 					auto pipeServer = Ipc::DuplexAsyncServerPipe(std::move(serverPipeHandle));
 					return pipeServer;
 				}();
 
 			auto connectOp = pipeServer.ConnectAsync();
 
-			auto pipeClient = Ipc::CreatePipeClient(
-				Ipc::PipeClientDescription{
-					.Name = pipename,
-					.DesiredAccess = Win32::AccessRights::GenericRead | Win32::AccessRights::GenericWrite,
-					.FlagsAndAttributes = Win32::FileFlags::Overlapped | Win32::Security::Identification,
-					.ConnectTimeout = 5000
-				});
+			auto pipeClient =
+				[pipename] -> Ipc::DuplexAsyncClientPipe
+				{
+					return Ipc::CreatePipeClient(
+						Ipc::PipeClientDescription{
+							.Name = pipename,
+							.DesiredAccess = Win32::AccessRights::GenericRead | Win32::AccessRights::GenericWrite,
+							.FlagsAndAttributes = Win32::FileFlags::Overlapped | Win32::Security::Identification,
+							.ConnectTimeout = 5000
+						});
+				}();
 
 			connectOp->WaitForCompletion();
-
 		}
 
 	protected:
