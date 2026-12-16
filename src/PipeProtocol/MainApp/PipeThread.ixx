@@ -16,7 +16,7 @@ export namespace MainApp
 	protected:
 		auto Run(this auto&& self) -> void
 		{
-			auto pipename = std::format(L"\\\\.\\pipe\\datadryver-{}", std::this_thread::get_id());
+			auto pipename = std::format(L"\\\\.\\pipe\\pipeprotocol-{}", std::this_thread::get_id());
 
 			auto pipeServer = 
 				[pipename] -> Ipc::DuplexAsyncServerPipe
