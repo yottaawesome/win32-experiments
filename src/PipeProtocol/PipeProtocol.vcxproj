@@ -177,6 +177,10 @@
     <ClCompile Include="Error\Win32Error.ixx" />
     <ClCompile Include="Fonts\Fonts.ixx" />
     <ClCompile Include="Fonts\SystemFont.ixx" />
+    <ClCompile Include="Ipc\Pipes\Capabilities.ixx" />
+    <ClCompile Include="Ipc\Pipes\Pipe.ixx" />
+    <ClCompile Include="Ipc\Pipes\PipeFactory.ixx" />
+    <ClCompile Include="Ipc\Ipc.ixx" />
     <ClCompile Include="Libs\PlatformShared.ixx" />
     <ClCompile Include="Libs\Win32.ixx" />
     <ClCompile Include="Logging\API.ixx" />

@@ -5,6 +5,7 @@ export import :Async;
 export import :Concepts;
 export import :Error;
 export import :Fonts;
+export import :Ipc;
 export import :Logging;
 export import :MainApp;
 export import :Raii;

@@ -6,9 +6,19 @@ import :UI.Messaging;
 
 export namespace UI
 {
+	template<typename T>
+	using EventFn = std::move_only_function<T>;
+
 	struct Callbacks
 	{
-		std::move_only_function<void(const Win32::RECT&, unsigned)> OnDpiChanged;
+		EventFn<auto(const Win32::RECT&, unsigned)->void> 
+			OnDpiChanged;
+		EventFn<auto(unsigned, unsigned)->void> 
+			OnMaximized;
+		EventFn<auto()->void> 
+			OnMinimized;
+		EventFn<auto(unsigned, unsigned)->void> 
+			OnRestoreOrResizing;
 	};
 
 	struct TopLevelCreateParams
@@ -116,6 +126,28 @@ export namespace UI
 			if (self.m_callbacks.OnDpiChanged)
 				self.m_callbacks.OnDpiChanged(*suggested, dpi);
 			return 0;
+		}
+
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::Size> message) -> std::optional<Win32::LRESULT>
+		{
+			switch (message.WParam)
+			{
+				case Win32::WindowSizeState::Maximized:
+					if (self.m_callbacks.OnMaximized)
+						self.m_callbacks.OnMaximized(Win32::LoWord(message.LParam), Win32::HiWord(message.LParam));
+					break;
+				case Win32::WindowSizeState::Minimized:
+					if (self.m_callbacks.OnMinimized)
+						self.m_callbacks.OnMinimized();
+					break;
+				case Win32::WindowSizeState::Restored:
+					if (self.m_callbacks.OnRestoreOrResizing)
+						self.m_callbacks.OnRestoreOrResizing(Win32::LoWord(message.LParam), Win32::HiWord(message.LParam));
+					break;
+				default:
+					break;
+			}
+			return std::nullopt;
 		}
 
 	protected:

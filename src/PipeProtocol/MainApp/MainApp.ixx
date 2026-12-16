@@ -42,7 +42,14 @@ export namespace MainApp
 		{
 			Win32::InitCommonControls();
 			m_mainWindow.emplace(UI::TopLevelCreateParams{
-				.Title = L"Pipe Protocol"
+				.Title = L"Pipe Protocol",
+				.WindowCallbacks = UI::Callbacks{
+					.OnDpiChanged = [this](const Win32::RECT& suggested, unsigned dpi)
+					{
+						m_systemFont.emplace(dpi);
+						m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
+					}
+				}
 			});
 			m_systemFont.emplace(m_mainWindow->GetDpiForWindow());
 		}
