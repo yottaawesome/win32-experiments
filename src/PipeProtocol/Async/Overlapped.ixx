@@ -119,7 +119,8 @@ export namespace Async
 			}
 			return true;
 		}
-
+		
+		[[nodiscard]]
 		auto BytesReadOrWritten() const -> Win32::DWORD
 		{
 			if (not Finished())
