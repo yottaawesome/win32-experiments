@@ -67,6 +67,50 @@ export namespace MainApp
 
 			auto readString = readOperation.BufferAs<std::string>();
 			bool isExpected = readString == "Lol";
+
+			{
+				auto buffer = std::vector<std::byte>{};
+				auto field = Ipc::Field<int>{ 42 };
+				field.Serialize(buffer);
+				auto field2 = Ipc::Field<int>{};
+				field2.Deserialize(buffer);
+				bool isFieldCorrect = field2.Value == 42;
+			}
+
+			{
+				auto buffer = std::vector<std::byte>{};
+				auto field = Ipc::Field<std::string>{ "Hello, world!" };
+				field.Serialize(buffer);
+				auto field2 = Ipc::Field<std::string>{};
+				field2.Deserialize(buffer);
+				bool isFieldCorrect = field2.Value == "Hello, world!";
+			}
+
+			{
+				auto buffer = std::vector<std::byte>{};
+				auto field = Ipc::Field<std::wstring>{ L"Hello, wide world!" };
+				field.Serialize(buffer);
+				auto field2 = Ipc::Field<std::wstring>{};
+				field2.Deserialize(buffer);
+				bool isFieldCorrect = field2.Value == L"Hello, wide world!";
+			}
+
+			{
+				auto buffer = std::vector<std::byte>{};
+				auto field1 = Ipc::Field<int>{ 42 };
+				auto field2 = Ipc::Field<std::string>{ "Hello, world!"};
+
+				field1.Serialize(buffer);
+				field2.Serialize(buffer);
+
+				auto dField = Ipc::Field<int>{};
+				auto dField2 = Ipc::Field<std::string>{};
+				dField.Deserialize(buffer);
+				dField2.Deserialize(buffer);
+
+				bool isField1Correct = dField.Value == 42;
+				bool isField2Correct = dField2.Value == "Hello, world!";
+			}
 		}
 
 	protected:
