@@ -2,7 +2,7 @@ export module PipeProtocol:Async.OverlappedBuffer;
 import std;
 import Win32;
 import :Error;
-import :Async.Overlapped;
+import :Async.OverlappedOperation;
 
 export namespace Async
 {
@@ -12,8 +12,9 @@ export namespace Async
 		{ std::invoke(t, buffer) } -> std::same_as<std::unique_ptr<OverlappedOperation>>;
 	};
 
-	struct OverlappedBuffer
+	class OverlappedBuffer
 	{
+	public:
 		OverlappedBuffer() = default;
 		OverlappedBuffer(const OverlappedBuffer&) = delete;
 		auto operator=(const OverlappedBuffer&) -> OverlappedBuffer & = delete;

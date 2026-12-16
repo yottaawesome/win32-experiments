@@ -1,4 +1,4 @@
-export module PipeProtocol:Async.Overlapped;
+export module PipeProtocol:Async.OverlappedOperation;
 import std;
 import Win32;
 import :Error;
@@ -11,6 +11,7 @@ export namespace Async
 	{
 		{ t(h, o) } -> std::convertible_to<bool>;
 	};
+
 	class OverlappedOperation
 	{
 	public:
