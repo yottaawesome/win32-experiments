@@ -34,11 +34,14 @@ export namespace Ipc
 
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
+			if (Value.size() > std::numeric_limits<std::uint32_t>::max())
+				throw Error::RuntimeError{ "String is too large to serialize" };
+			const auto stringByteSize = static_cast<std::uint32_t>(Value.size());
+
 			// Append a single byte to indicate narrow or wide string. For now, we only support narrow strings.
 			buffer.push_back(static_cast<std::byte>(0)); // 0 for narrow string, 1 for wide string
 
 			// Append the string length as a 32-bit unsigned integer to the buffer
-			auto stringByteSize = (Value.size() * sizeof(char));
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
 			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
 			std::memcpy(start, &stringByteSize, sizeof(std::uint32_t));
@@ -77,11 +80,14 @@ export namespace Ipc
 
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
+			if (Value.size() > std::numeric_limits<std::uint32_t>::max() / sizeof(wchar_t))
+				throw Error::RuntimeError{ "Wide string is too large to serialize" };
+			const auto stringByteSize = static_cast<std::uint32_t>(Value.size() * sizeof(wchar_t));
+
 			// Append a single byte to indicate narrow or wide string.
 			buffer.push_back(static_cast<std::byte>(1)); // 0 for narrow string, 1 for wide string
 
 			// Append the string length as a 32-bit unsigned integer to the buffer
-			auto stringByteSize = (Value.size() * sizeof(wchar_t));
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
 			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
 			std::memcpy(start, &stringByteSize, sizeof(std::uint32_t));
@@ -96,7 +102,7 @@ export namespace Ipc
 		{
 			if (buffer.empty())
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string type" };
-			// ignore the first byte, which indicates narrow or wide string. For now, we only support narrow strings.
+			// ignore the first byte, which indicates narrow or wide string.
 			buffer.erase(buffer.begin(), buffer.begin() + 1);
 			// get the string length as a 32-bit unsigned integer from the buffer
 			if (buffer.size() < sizeof(std::uint32_t))
@@ -107,6 +113,8 @@ export namespace Ipc
 
 			if (buffer.size() < stringByteSize)
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string data" };
+			if (stringByteSize % sizeof(wchar_t) != 0)
+				throw Error::RuntimeError{ "String data contains an incomplete wide character" };
 			Value = std::wstring(stringByteSize / sizeof(wchar_t), '\0');
 			std::memcpy(Value.data(), buffer.data(), stringByteSize);
 			buffer.erase(buffer.begin(), buffer.begin() + stringByteSize);
