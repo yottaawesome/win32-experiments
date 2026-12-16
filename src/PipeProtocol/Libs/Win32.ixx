@@ -667,6 +667,7 @@ export namespace Win32
 			IoPending = ERROR_IO_PENDING,
 			IoIncomplete = ERROR_IO_INCOMPLETE,
 			PipeConnected = ERROR_PIPE_CONNECTED,
+			MoreData = ERROR_MORE_DATA,
 			FileNotFound = ERROR_FILE_NOT_FOUND,
 			ClassAlreadyExists = ERROR_CLASS_ALREADY_EXISTS,
 		};

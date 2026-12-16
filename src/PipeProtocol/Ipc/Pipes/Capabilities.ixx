@@ -18,27 +18,27 @@ export namespace Ipc
 		}
 
 		[[nodiscard]]
-		auto WriteAsync(this auto&& self, std::ranges::sized_range auto&& buffer) -> std::unique_ptr<Async::OverlappedOperation>
+		auto WriteAsync(this auto&& self, std::span<const std::byte> buffer) -> std::unique_ptr<Async::OverlappedOperation>
 		{
 			auto handle = self.GetPipe();
 			if (not handle)
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
+			if (buffer.size_bytes() > std::numeric_limits<Win32::DWORD>::max())
+				throw Error::RuntimeError{ "Pipe write buffer is too large" };
 
 			return std::make_unique<Async::OverlappedOperation>(
 				handle,
-				[&](Win32::HANDLE h, Win32::OVERLAPPED* o) -> bool
+				[buffer](Win32::HANDLE h, Win32::OVERLAPPED* o) -> bool
 				{
-					auto bytesWritten = Win32::DWORD{};
 					auto succeeded = Win32::WriteFile(
 						h,
-						std::ranges::data(buffer),
-						static_cast<Win32::DWORD>(std::ranges::size(buffer)),
-						std::addressof(bytesWritten),
+						buffer.data(),
+						static_cast<Win32::DWORD>(buffer.size_bytes()),
+						nullptr,
 						o
 					);
 					if (succeeded)
 						return true;
-					// in progress
 					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
 						throw Error::Win32Error{ lastError, "Failed to write to pipe" };
 					return false;
@@ -50,28 +50,29 @@ export namespace Ipc
 	struct AsyncInboundPipe
 	{
 		[[nodiscard]]
-		auto ReadAsync(this auto&& self, std::ranges::sized_range auto&& buffer) -> std::unique_ptr<Async::OverlappedOperation>
+		auto ReadAsync(this auto&& self, std::span<std::byte> buffer) -> std::unique_ptr<Async::OverlappedOperation>
 		{
 			auto handle = self.GetPipe();
 			if (not handle)
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
+			if (buffer.size_bytes() > std::numeric_limits<Win32::DWORD>::max())
+				throw Error::RuntimeError{ "Pipe read buffer is too large" };
 
 			return std::make_unique<Async::OverlappedOperation>(
 				handle,
-				[&](Win32::HANDLE h, Win32::OVERLAPPED* o) -> bool
+				[buffer](Win32::HANDLE h, Win32::OVERLAPPED* o) -> bool
 				{
-					auto bytesRead = Win32::DWORD{};
 					auto succeeded = Win32::ReadFile(
 						h,
-						std::ranges::data(buffer),
-						static_cast<Win32::DWORD>(std::ranges::size(buffer)),
-						std::addressof(bytesRead),
+						buffer.data(),
+						static_cast<Win32::DWORD>(buffer.size_bytes()),
+						nullptr,
 						o
 					);
 					if (succeeded)
 						return true;
-					// in progress
-					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
+					if (auto lastError = Win32::GetLastError();
+						lastError != Win32::SystemCodes::IoPending and lastError != Win32::SystemCodes::MoreData)
 						throw Error::Win32Error{ lastError, "Failed to read from pipe" };
 					return false;
 				}
@@ -86,26 +87,7 @@ export namespace Ipc
 				throw Error::RuntimeError{ "Pipe handle is not valid" };
 			auto overlappedBuffer = Async::BufferAndOverlapped{};
 			overlappedBuffer.Buffer.resize(inBufferSize);
-			overlappedBuffer.Overlapped = std::make_unique<Async::OverlappedOperation>(
-				handle,
-				[&](Win32::HANDLE h, Win32::OVERLAPPED* o) -> bool
-				{
-					auto bytesRead = Win32::DWORD{};
-					auto succeeded = Win32::ReadFile(
-						h,
-						overlappedBuffer.Buffer.data(),
-						static_cast<Win32::DWORD>(overlappedBuffer.Buffer.size()),
-						std::addressof(bytesRead),
-						o
-					);
-					if (succeeded)
-						return true;
-					// in progress
-					if (auto lastError = Win32::GetLastError(); lastError != Win32::SystemCodes::IoPending)
-						throw Error::Win32Error{ lastError, "Failed to read from pipe" };
-					return false;
-				}
-			);
+			overlappedBuffer.Overlapped = self.ReadAsync(std::span{ overlappedBuffer.Buffer });
 
 			return overlappedBuffer;
 		}

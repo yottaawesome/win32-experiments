@@ -52,7 +52,7 @@ export namespace Async
 			m_error = Win32::SystemCodes::IoPending;
 			auto succeeded = std::invoke(std::forward<decltype(operation)>(operation), m_file.get(), &m_overlapped);
 			m_error = succeeded ? Win32::SystemCodes::NoError : Win32::GetLastError();
-			if (m_error == Win32::SystemCodes::NoError)
+			if (m_error == Win32::SystemCodes::NoError or m_error == Win32::SystemCodes::MoreData)
 				Win32::SetEvent(m_event.get());
 		}
 
@@ -119,7 +119,7 @@ export namespace Async
 			}
 			return true;
 		}
-		
+
 		[[nodiscard]]
 		auto BytesReadOrWritten() const -> Win32::DWORD
 		{
@@ -127,7 +127,11 @@ export namespace Async
 				throw Error::RuntimeError{ "Overlapped operation has not finished" };
 			auto transferred = Win32::DWORD{};
 			if (not Win32::GetOverlappedResult(m_file.get(), &m_overlapped, &transferred, false))
-				throw Error::Win32Error{ Win32::GetLastError(), "GetOverlappedResult() failed" };
+			{
+				// A partial message read still transfers bytes.
+				if (auto error = Win32::GetLastError(); error != Win32::SystemCodes::MoreData)
+					throw Error::Win32Error{ error, "GetOverlappedResult() failed" };
+			}
 			return transferred;
 		}
 
@@ -162,37 +166,61 @@ export namespace Async
 		BufferAndOverlapped(const BufferAndOverlapped&) = delete;
 		auto operator=(const BufferAndOverlapped&) -> BufferAndOverlapped & = delete;
 		BufferAndOverlapped(BufferAndOverlapped&&) = default;
-		auto operator=(BufferAndOverlapped&&) -> BufferAndOverlapped & = default;
+		auto operator=(BufferAndOverlapped&& other) noexcept -> BufferAndOverlapped&
+		{
+			if (this != &other)
+			{
+				// Finish the old read before releasing its buffer.
+				Overlapped.reset();
+				Buffer = std::move(other.Buffer);
+				Overlapped = std::move(other.Overlapped);
+			}
+			return *this;
+		}
 
 		std::vector<std::byte> Buffer;
 		std::unique_ptr<Async::OverlappedOperation> Overlapped;
 
-		template<typename T> 
+		template<typename T>
 		[[nodiscard]]
 		auto BufferAs() -> T
 		{
-			auto bytesRead = Overlapped->BytesReadOrWritten();
+			auto bytesRead = GetByteCount();
 			return T{Buffer.begin(), Buffer.begin() + bytesRead};
 		}
 
-		template<> 
+		template<>
 		[[nodiscard]]
 		auto BufferAs<std::string>() -> std::string
 		{
-			auto bytesRead = Overlapped->BytesReadOrWritten();
-			return std::string{ 
-				reinterpret_cast<const char*>(Buffer.data()),
-				reinterpret_cast<const char*>(Buffer.data() + bytesRead) };
+			auto bytesRead = GetByteCount();
+			if (bytesRead == 0)
+				return {};
+			return std::string{ reinterpret_cast<const char*>(Buffer.data()), bytesRead };
 		}
 
-		template<> 
+		template<>
 		[[nodiscard]]
 		auto BufferAs<std::wstring>() -> std::wstring
 		{
+			auto bytesRead = GetByteCount();
+			if (bytesRead % sizeof(wchar_t) != 0)
+				throw Error::RuntimeError{ "Pipe buffer contains an incomplete wide character" };
+			auto result = std::wstring(bytesRead / sizeof(wchar_t), L'\0');
+			if (bytesRead != 0)
+				std::memcpy(result.data(), Buffer.data(), bytesRead);
+			return result;
+		}
+
+	private:
+		auto GetByteCount() const -> std::size_t
+		{
+			if (not Overlapped)
+				throw Error::RuntimeError{ "Buffer has no overlapped operation" };
 			auto bytesRead = Overlapped->BytesReadOrWritten();
-			return std::wstring{
-				reinterpret_cast<const wchar_t*>(Buffer.data()),
-				reinterpret_cast<const wchar_t*>(Buffer.data() + bytesRead) };
+			if (bytesRead > Buffer.size())
+				throw Error::RuntimeError{ "Transferred byte count exceeds buffer size" };
+			return bytesRead;
 		}
 	};
 }
