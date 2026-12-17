@@ -3,6 +3,7 @@ import std;
 import Win32;
 import :UI.Window;
 import :UI.Messaging;
+import :Concepts;
 
 export namespace UI
 {
@@ -39,9 +40,9 @@ export namespace UI
 		constexpr CustomWindow() = default;
 
 		[[nodiscard]]
-		constexpr auto GetClassName(this auto&&) noexcept -> std::wstring_view
+		consteval auto GetClassName(this auto&& self) noexcept -> std::wstring_view
 		{
-			return L"CustomWindow";
+			static_assert(Concepts::FalseType<decltype(self)>{}, "GetClassName() must be overridden in derived class");
 		}
 
 		[[nodiscard]]
@@ -113,7 +114,7 @@ export namespace UI
 			// Destroy messages are special, because we need to detach the self pointer from the window
 			// to prevent a double delete when the window is destructed. We still check to see if the 
 			// derived class has a handler for the destroy message.
-			if (message == Win32::Messages::Destroy)
+			if (message == Win32::Messages::NonClientDestroy)
 			{
 				constexpr auto HandlesDestroyMessage = requires { self->HandleMessage(DestroyMessage{}); };
 				if constexpr (HandlesDestroyMessage)

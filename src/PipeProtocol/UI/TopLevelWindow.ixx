@@ -59,7 +59,7 @@ export namespace UI
 		}
 
 		[[nodiscard]]
-		constexpr auto GetClassName(this auto&&) noexcept -> std::wstring_view
+		consteval auto GetClassName(this auto&&) noexcept -> std::wstring_view
 		{
 			return L"TopLevelWindow";
 		}

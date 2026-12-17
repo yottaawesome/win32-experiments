@@ -3,6 +3,12 @@ import std;
 
 namespace Concepts
 {
+	template<typename T>
+	struct FalseType : std::false_type
+	{
+		constexpr operator bool() const noexcept { return false; }
+	};
+
 	template<typename T, typename...U>
 	concept ConvertibleTo = (std::convertible_to<T, U> or ...);
 
