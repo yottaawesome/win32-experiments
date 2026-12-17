@@ -94,8 +94,6 @@ export namespace Ipc
 
 			if constexpr (std::same_as<T, std::string> or std::same_as<T, std::wstring>)
 			{
-				auto totalAdditionalBytes = std::as_bytes(std::span{value});
-				m_dataBuffer.resize(m_dataBuffer.size() + sizeof(std::uint32_t) + totalAdditionalBytes.size());
 				for (const auto& str : value)
 				{
 					Add(str);
