@@ -60,7 +60,10 @@ export namespace UI
 			if constexpr (HasWndClassExW)
 			{
 				auto wndClass = self.GetWndClassExW();
+				// Always fill in some members in case the derived class forgot to do so.
+				wndClass.cbSize = sizeof(Win32::WNDCLASSEXW);
 				wndClass.lpfnWndProc = WndProc<std::remove_cvref_t<decltype(self)>>;
+				wndClass.hInstance = Win32::GetModuleHandleW(nullptr);
 				auto result = Win32::RegisterClassExW(&wndClass);
 				if (not result)
 					if (auto error = Win32::GetLastError(); error != Win32::SystemCodes::ClassAlreadyExists)
