@@ -97,7 +97,6 @@ export namespace UI
 					constexpr auto TypedMessageCanBeHandled = requires { self->HandleMessage(TMessage{}); };
 					if constexpr (TypedMessageCanBeHandled)
 						result = self->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
-
 					return TypedMessageCanBeHandled;
 				}() or ...);
 
@@ -109,7 +108,6 @@ export namespace UI
 					if constexpr (GenericMessageCanBeHandled)
 						result = self->HandleMessage(hwnd, message, wParam, lParam);
 				}
-
 				return result;
 			}(std::make_index_sequence<KnownMessages.size()>{});
 
