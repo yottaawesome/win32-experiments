@@ -88,10 +88,6 @@ export namespace Ipc
 		template<typename T>
 		constexpr auto Add(const std::vector<T>& value)
 		{
-			auto vectorByteSizeAsSizeT = value.size() * sizeof(T);
-			if (vectorByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
-				throw Error::RuntimeError{ "Vector is too large to serialize" };
-
 			if constexpr (std::same_as<T, std::string> or std::same_as<T, std::wstring>)
 			{
 				for (const auto& str : value)
@@ -101,6 +97,10 @@ export namespace Ipc
 			}
 			else
 			{
+				auto vectorByteSizeAsSizeT = value.size() * sizeof(T);
+				if (vectorByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
+					throw Error::RuntimeError{ "Vector is too large to serialize" };
+
 				const auto vectorByteSize = static_cast<std::uint32_t>(vectorByteSizeAsSizeT);
 				auto bytes = std::as_bytes(std::span{ &vectorByteSize, 1 });
 				m_dataBuffer.append_range(bytes);
