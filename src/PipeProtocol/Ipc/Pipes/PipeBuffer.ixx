@@ -5,13 +5,19 @@ import :Concepts;
 
 export namespace Ipc
 {
+	// TODO: consider using std::bit_cast for constexpr compatibility
 	class PipeBuffer
 	{
 	public:
-		PipeBuffer() = default;
-		PipeBuffer(std::vector<std::byte> buffer)
+		constexpr PipeBuffer() = default;
+		constexpr PipeBuffer(std::vector<std::byte> buffer)
 			: m_dataBuffer(std::move(buffer))
 		{}
+
+		constexpr PipeBuffer(const PipeBuffer&) = default;
+		constexpr auto operator=(const PipeBuffer&) -> PipeBuffer & = default;
+		constexpr PipeBuffer(PipeBuffer&&) = default;
+		constexpr auto operator=(PipeBuffer&&) -> PipeBuffer & = default;
 
 		[[nodiscard]]
 		constexpr auto GetBuffer(this auto&& self) noexcept -> decltype(auto)
@@ -31,15 +37,20 @@ export namespace Ipc
 			return m_dataBuffer.empty();
 		}
 
+		constexpr auto clear() noexcept -> void
+		{
+			m_dataBuffer.clear();
+		}
+
 		template<typename T>
-		auto Add(const T& value)
+		constexpr auto Add(const T& value)
 		{
 			auto bytes = std::as_bytes(std::span{ &value, 1 });
 			m_dataBuffer.append_range(bytes);
 		}
 
 		template<>
-		auto Add<std::string>(const std::string& value)
+		constexpr auto Add<std::string>(const std::string& value)
 		{
 			const auto dataBytes = std::as_bytes(std::span{ value });
 
@@ -52,16 +63,17 @@ export namespace Ipc
 			AppendRanges(lengthBytes, dataBytes);
 		}
 
-		auto AppendRanges(this auto&& self, auto&&...ranges) -> decltype(self)
+		constexpr auto AppendRanges(this auto&& self, auto&&...ranges) -> decltype(self)
 		{
 			auto newSize = self.m_dataBuffer.size() + (ranges.size() + ...);
-			self.m_dataBuffer.resize(newSize);
+			// Don't use resize() here, the append_range() lines will append to the buffer instead of filling the resize()-d space.
+			self.m_dataBuffer.reserve(newSize); 
 			(self.m_dataBuffer.append_range(std::forward<decltype(ranges)>(ranges)), ...);
 			return self;
 		}
 
 		template<>
-		auto Add<std::wstring>(const std::wstring& value)
+		constexpr auto Add<std::wstring>(const std::wstring& value)
 		{
 			const auto dataBytes = std::as_bytes(std::span{ value });
 			if (dataBytes.size() > std::numeric_limits<std::uint32_t>::max())
@@ -74,7 +86,7 @@ export namespace Ipc
 		}
 
 		template<typename T>
-		auto Add(const std::vector<T>& value)
+		constexpr auto Add(const std::vector<T>& value)
 		{
 			auto vectorByteSizeAsSizeT = value.size() * sizeof(T);
 			if (vectorByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
@@ -101,7 +113,7 @@ export namespace Ipc
 
 		template<typename T>
 		[[nodiscard]]
-		auto Read() -> T
+		constexpr auto Read() -> T
 		{
 			if (m_dataBuffer.size() < sizeof(T))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize field" };
@@ -113,7 +125,7 @@ export namespace Ipc
 
 		template<>
 		[[nodiscard]]
-		auto Read<std::string>()->std::string
+		constexpr auto Read<std::string>()->std::string
 		{
 			if (m_dataBuffer.size() < sizeof(std::uint32_t))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string length" };
@@ -130,7 +142,7 @@ export namespace Ipc
 
 		template<>
 		[[nodiscard]]
-		auto Read<std::wstring>()->std::wstring
+		constexpr auto Read<std::wstring>()->std::wstring
 		{
 			// Read the string length as a 32-bit unsigned integer from the buffer
 			if (m_dataBuffer.size() < sizeof(std::uint32_t))
@@ -151,7 +163,7 @@ export namespace Ipc
 
 		template<typename T>
 		[[nodiscard]]
-		auto ReadArray() -> std::vector<T>
+		constexpr auto ReadArray() -> std::vector<T>
 		{
 			if (m_dataBuffer.size() < sizeof(std::uint32_t))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize vector length" };
@@ -181,4 +193,17 @@ export namespace Ipc
 	private:
 		std::vector<std::byte> m_dataBuffer{};
 	};
+}
+
+namespace
+{
+	static_assert(
+		[] -> bool
+		{
+			auto pipeBuffer = Ipc::PipeBuffer{};
+			if (not pipeBuffer.empty())
+				throw "PipeBuffer should be empty upon initialization";
+			return true;
+		}()
+	);
 }

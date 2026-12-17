@@ -68,6 +68,14 @@ export namespace MainApp
 			auto readString = readOperation.BufferAs<std::string>();
 			bool isExpected = readString == "Lol";
 
+			TestA();
+			TestB();
+		}
+
+	protected:
+		// Pipes serialization and deserialization tests
+		static auto TestA() -> void
+		{
 			{
 				auto buffer = std::vector<std::byte>{};
 				auto field = Ipc::Field<int>{ 42 };
@@ -98,7 +106,7 @@ export namespace MainApp
 			{
 				auto buffer = std::vector<std::byte>{};
 				auto field1 = Ipc::Field<int>{ 42 };
-				auto field2 = Ipc::Field<std::string>{ "Hello, world!"};
+				auto field2 = Ipc::Field<std::string>{ "Hello, world!" };
 
 				field1.Serialize(buffer);
 				field2.Serialize(buffer);
@@ -113,6 +121,19 @@ export namespace MainApp
 			}
 		}
 
+		static auto TestB() -> void
+		{
+			auto buffer = Ipc::PipeBuffer{};
+			buffer.Add(42);
+			buffer.Add(std::string{ "Hello, world!" });
+			buffer.Add(std::wstring{ L"Hello, wide world!" });
+			auto intValue = buffer.Read<int>();
+			auto stringValue = buffer.Read<std::string>();
+			auto wstringValue = buffer.Read<std::wstring>();
+			bool isIntCorrect = intValue == 42;
+			bool isStringCorrect = stringValue == "Hello, world!";
+			bool isWStringCorrect = wstringValue == L"Hello, wide world!";
+		}
 	protected:
 		std::optional<Ipc::DuplexAsyncServerPipe> m_serverPipe;
 		std::optional<Ipc::DuplexAsyncClientPipe> m_clientPipe;
