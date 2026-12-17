@@ -181,6 +181,7 @@
     <ClCompile Include="Ipc\Pipes\Capabilities.ixx" />
     <ClCompile Include="Ipc\Pipes\Fields.ixx" />
     <ClCompile Include="Ipc\Pipes\Pipe.ixx" />
+    <ClCompile Include="Ipc\Pipes\PipeBuffer.ixx" />
     <ClCompile Include="Ipc\Pipes\PipeFactory.ixx" />
     <ClCompile Include="Ipc\Ipc.ixx" />
     <ClCompile Include="Ipc\Pipes\Pipes.ixx" />

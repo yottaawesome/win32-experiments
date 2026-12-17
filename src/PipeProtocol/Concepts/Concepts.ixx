@@ -9,6 +9,15 @@ namespace Concepts
 		constexpr operator bool() const noexcept { return false; }
 	};
 
+	template<typename T>
+	concept Fundamental = std::is_fundamental_v<T>;
+
+	template<typename T>
+	concept StdString = std::same_as<std::remove_cvref_t<T>, std::string> or std::same_as<std::remove_cvref_t<T>, std::wstring>;
+
+	template<typename T>
+	concept FundamentalOrStdString = Fundamental<T> or StdString<T>;
+
 	template<typename T, typename...U>
 	concept ConvertibleTo = (std::convertible_to<T, U> or ...);
 

@@ -4,17 +4,35 @@ import :Error;
 
 export namespace Ipc
 {
+	struct Data
+	{
+		std::optional<std::uint32_t> VariableLengthPrefix;
+		std::span<std::byte> Buffer;
+	};
+
 	template<typename T, typename TDummy = struct Dummy>
 	struct Field
 	{
 		T Value{};
 
+		[[nodiscard]]
+		constexpr auto data() const noexcept -> Data
+		{
+			return { .Buffer = std::as_bytes(std::span{ &Value, 1 }) };
+		}
+
+		[[nodiscard]]
+		constexpr auto size() const noexcept -> std::size_t
+		{
+			return sizeof(T);
+		}
+
 		// Adds the binary representation of the field to the end of the buffer.
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
 			buffer.resize(buffer.size() + sizeof(T));
-			auto start = buffer.data() + buffer.size() - sizeof(T);
-			std::memcpy(start, std::addressof(Value), sizeof(T));
+			auto start = buffer.end() - sizeof(T);
+			std::memcpy(std::to_address(start), std::addressof(Value), sizeof(T));
 		}
 
 		// Extracts the binary representation of the field from the start of the buffer.
@@ -32,21 +50,35 @@ export namespace Ipc
 	{
 		std::string Value{};
 
+		[[nodiscard]]
+		constexpr auto data() const noexcept -> Data
+		{
+			return { .Buffer = std::as_bytes(std::span{ Value }) };
+		}
+
+		[[nodiscard]]
+		constexpr auto size() const noexcept -> std::size_t
+		{
+			return Value.size() * sizeof(char);
+		}
+
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
-			if (Value.size() > std::numeric_limits<std::uint32_t>::max())
+			auto stringByteSizeAsSizeT = Value.size() * sizeof(char);
+
+			if (stringByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
 				throw Error::RuntimeError{ "String is too large to serialize" };
-			const auto stringByteSize = static_cast<std::uint32_t>(Value.size());
+			const auto stringByteSize = static_cast<std::uint32_t>(stringByteSizeAsSizeT);
 
 			// Append the string length as a 32-bit unsigned integer to the buffer
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
-			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
-			std::memcpy(start, &stringByteSize, sizeof(std::uint32_t));
+			auto start = buffer.end() - sizeof(std::uint32_t);
+			std::memcpy(std::to_address(start), &stringByteSize, sizeof(std::uint32_t));
 
 			// Append the string data to the buffer
 			buffer.resize(buffer.size() + stringByteSize);
-			start = buffer.data() + buffer.size() - stringByteSize;
-			std::memcpy(start, Value.data(), stringByteSize);
+			start = buffer.end() - stringByteSize;
+			std::memcpy(std::to_address(start), Value.data(), stringByteSize);
 		}
 
 		constexpr auto Deserialize(std::vector<std::byte>& buffer)
@@ -71,21 +103,35 @@ export namespace Ipc
 	{
 		std::wstring Value{};
 
+		[[nodiscard]]
+		constexpr auto data() const noexcept -> Data
+		{
+			return { .Buffer = std::as_bytes(std::span{ Value }) };
+		}
+
+		[[nodiscard]]
+		constexpr auto size() const noexcept -> std::size_t
+		{
+			return Value.size() * sizeof(wchar_t);
+		}
+
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
-			if (Value.size() > std::numeric_limits<std::uint32_t>::max() / sizeof(wchar_t))
+			auto stringByteSizeAsSizeT = Value.size() * sizeof(wchar_t);
+
+			if (stringByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
 				throw Error::RuntimeError{ "Wide string is too large to serialize" };
-			const auto stringByteSize = static_cast<std::uint32_t>(Value.size() * sizeof(wchar_t));
+			const auto stringByteSize = static_cast<std::uint32_t>(stringByteSizeAsSizeT);
 
 			// Append the string length as a 32-bit unsigned integer to the buffer
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
-			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
-			std::memcpy(start, &stringByteSize, sizeof(std::uint32_t));
+			auto start = buffer.end() - sizeof(std::uint32_t);
+			std::memcpy(std::to_address(start), &stringByteSize, sizeof(std::uint32_t));
 
 			// Append the string data to the buffer
 			buffer.resize(buffer.size() + stringByteSize);
-			start = buffer.data() + buffer.size() - stringByteSize;
-			std::memcpy(start, Value.data(), stringByteSize);
+			start = buffer.end() - stringByteSize;
+			std::memcpy(std::to_address(start), Value.data(), stringByteSize);
 		}
 
 		constexpr auto Deserialize(std::vector<std::byte>& buffer)
@@ -111,15 +157,31 @@ export namespace Ipc
 	struct Field<std::vector<T>, struct Dummy>
 	{
 		std::vector<T> Value{};
+		
+		[[nodiscard]]
+		constexpr auto data() const noexcept -> Data
+		{
+			return { .Buffer = std::as_bytes(std::span{ Value }) };
+		}
+
+		[[nodiscard]]
+		constexpr auto size() const noexcept -> std::size_t
+		{
+			return Value.size()*sizeof(T);
+		}
+
 		constexpr auto Serialize(std::vector<std::byte>& buffer)
 		{
-			if (Value.size() > std::numeric_limits<std::uint32_t>::max())
+			auto vectorByteSizeAsSizeT = Value.size() * sizeof(T);
+
+			if (vectorByteSizeAsSizeT > std::numeric_limits<std::uint32_t>::max())
 				throw Error::RuntimeError{ "Vector is too large to serialize" };
-			const auto vectorSize = static_cast<std::uint32_t>(Value.size());
-			// Append the vector length as a 32-bit unsigned integer to the buffer
+
+			const auto vectorByteSize = static_cast<std::uint32_t>(vectorByteSizeAsSizeT);
+			// Append the vector byte length as a 32-bit unsigned integer to the buffer
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
-			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
-			std::memcpy(start, &vectorSize, sizeof(std::uint32_t));
+			auto start = buffer.end() - sizeof(std::uint32_t);
+			std::memcpy(start, &vectorByteSize, sizeof(std::uint32_t));
 			// Append each element of the vector to the buffer
 			for (const auto& element : Value)
 			{
@@ -131,12 +193,19 @@ export namespace Ipc
 		{
 			if (buffer.size() < sizeof(std::uint32_t))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize vector length" };
-			auto vectorSize = std::uint32_t{};
-			std::memcpy(&vectorSize, buffer.data(), sizeof(std::uint32_t));
+			
+			auto vectorByteSize = std::uint32_t{};
+			std::memcpy(&vectorByteSize, buffer.data(), sizeof(std::uint32_t));
 			buffer.erase(buffer.begin(), buffer.begin() + sizeof(std::uint32_t));
+			if (vectorByteSize % sizeof(T) != 0)
+				throw Error::RuntimeError{ "Vector data contains an incomplete element" };
+			if (buffer.size() < vectorByteSize)
+				throw Error::RuntimeError{ "Buffer is too small to deserialize vector data" };
+
+			auto totalElements = vectorByteSize / sizeof(T);
 			Value.clear();
-			Value.reserve(vectorSize);
-			for (std::uint32_t i = 0; i < vectorSize; ++i)
+			Value.reserve(totalElements);
+			for (std::uint32_t i = 0; i < totalElements; ++i)
 			{
 				auto field = Field<T>{};
 				field.Deserialize(buffer);
