@@ -38,9 +38,6 @@ export namespace Ipc
 				throw Error::RuntimeError{ "String is too large to serialize" };
 			const auto stringByteSize = static_cast<std::uint32_t>(Value.size());
 
-			// Append a single byte to indicate narrow or wide string.
-			buffer.push_back(static_cast<std::byte>(0)); // 0 for narrow string, 1 for wide string
-
 			// Append the string length as a 32-bit unsigned integer to the buffer
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
 			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
@@ -54,10 +51,6 @@ export namespace Ipc
 
 		constexpr auto Deserialize(std::vector<std::byte>& buffer)
 		{
-			if (buffer.empty())
-				throw Error::RuntimeError{ "Buffer is too small to deserialize string type" };
-			// ignore the first byte, which indicates narrow or wide string.
-			buffer.erase(buffer.begin(), buffer.begin() + 1);
 			// get the string length as a 32-bit unsigned integer from the buffer
 			if (buffer.size() < sizeof(std::uint32_t))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string length" };
@@ -84,9 +77,6 @@ export namespace Ipc
 				throw Error::RuntimeError{ "Wide string is too large to serialize" };
 			const auto stringByteSize = static_cast<std::uint32_t>(Value.size() * sizeof(wchar_t));
 
-			// Append a single byte to indicate narrow or wide string.
-			buffer.push_back(static_cast<std::byte>(1)); // 0 for narrow string, 1 for wide string
-
 			// Append the string length as a 32-bit unsigned integer to the buffer
 			buffer.resize(buffer.size() + sizeof(std::uint32_t));
 			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
@@ -100,10 +90,6 @@ export namespace Ipc
 
 		constexpr auto Deserialize(std::vector<std::byte>& buffer)
 		{
-			if (buffer.empty())
-				throw Error::RuntimeError{ "Buffer is too small to deserialize string type" };
-			// ignore the first byte, which indicates narrow or wide string.
-			buffer.erase(buffer.begin(), buffer.begin() + 1);
 			// get the string length as a 32-bit unsigned integer from the buffer
 			if (buffer.size() < sizeof(std::uint32_t))
 				throw Error::RuntimeError{ "Buffer is too small to deserialize string length" };
@@ -118,6 +104,44 @@ export namespace Ipc
 			Value = std::wstring(stringByteSize / sizeof(wchar_t), '\0');
 			std::memcpy(Value.data(), buffer.data(), stringByteSize);
 			buffer.erase(buffer.begin(), buffer.begin() + stringByteSize);
+		}
+	};
+
+	template<typename T>
+	struct Field<std::vector<T>, struct Dummy>
+	{
+		std::vector<T> Value{};
+		constexpr auto Serialize(std::vector<std::byte>& buffer)
+		{
+			if (Value.size() > std::numeric_limits<std::uint32_t>::max())
+				throw Error::RuntimeError{ "Vector is too large to serialize" };
+			const auto vectorSize = static_cast<std::uint32_t>(Value.size());
+			// Append the vector length as a 32-bit unsigned integer to the buffer
+			buffer.resize(buffer.size() + sizeof(std::uint32_t));
+			auto start = buffer.data() + buffer.size() - sizeof(std::uint32_t);
+			std::memcpy(start, &vectorSize, sizeof(std::uint32_t));
+			// Append each element of the vector to the buffer
+			for (const auto& element : Value)
+			{
+				auto field = Field<T>{ element };
+				field.Serialize(buffer);
+			}
+		}
+		constexpr auto Deserialize(std::vector<std::byte>& buffer)
+		{
+			if (buffer.size() < sizeof(std::uint32_t))
+				throw Error::RuntimeError{ "Buffer is too small to deserialize vector length" };
+			auto vectorSize = std::uint32_t{};
+			std::memcpy(&vectorSize, buffer.data(), sizeof(std::uint32_t));
+			buffer.erase(buffer.begin(), buffer.begin() + sizeof(std::uint32_t));
+			Value.clear();
+			Value.reserve(vectorSize);
+			for (std::uint32_t i = 0; i < vectorSize; ++i)
+			{
+				auto field = Field<T>{};
+				field.Deserialize(buffer);
+				Value.push_back(field.Value);
+			}
 		}
 	};
 }
