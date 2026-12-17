@@ -43,17 +43,32 @@ export namespace MainApp
 		void Initialize()
 		{
 			Win32::InitCommonControls();
-			m_mainWindow.emplace(UI::TopLevelCreateParams{
-				.Title = L"Pipe Protocol",
-				.WindowCallbacks = UI::Callbacks{
-					.OnDpiChanged = [this](const Win32::RECT& suggested, unsigned dpi)
-					{
-						m_systemFont.emplace(dpi);
-						m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
-					}
-				}
+			m_mainWindow.emplace(
+				UI::TopLevelCreateParams{
+					.Title = L"Pipe Protocol",
+					.WindowCallbacks = 
+						UI::Callbacks{
+							.OnDpiChanged = 
+								[this](const Win32::RECT& suggested, unsigned dpi)
+								{
+									m_systemFont.emplace(dpi);
+									m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
+								},
+							.OnMaximized =
+								[this](unsigned width, unsigned height)
+								{
+									m_panel->ResizeToParent();
+								},
+							.OnRestoreOrResizing =
+								[this](unsigned width, unsigned height)
+								{
+									m_panel->ResizeToParent();
+								}
+						}
 				});
 			m_systemFont.emplace(m_mainWindow->GetDpiForWindow());
+			m_panel.emplace(UI::PanelCreateParams{ .Parent = m_mainWindow->GetHwnd() });
+
 			m_pipeThread.emplace();
 			m_pipeThread->Start();
 		}
@@ -61,6 +76,7 @@ export namespace MainApp
 	private:
 		std::optional<Fonts::SystemFont> m_systemFont;
 		std::optional<UI::TopLevelWindow> m_mainWindow;
+		std::optional<UI::Panel> m_panel;
 		std::optional<PipeThread> m_pipeThread;
 	};
 }

@@ -70,7 +70,6 @@ export namespace UI
 			return WNDCLASSEXW{
 				.cbSize = sizeof(WNDCLASSEXW),
 				.style = 0,
-				.lpfnWndProc = WndProc<std::remove_cvref_t<decltype(self)>>,
 				.cbClsExtra = 0,
 				.cbWndExtra = 0,
 				.hInstance = Win32::GetModuleHandleW(nullptr),
