@@ -98,12 +98,10 @@ export namespace MainApp
 			WindowLayout::GridLayout{ m_panel->GetHwnd(), WindowLayout::Bounds::Client }
 				.Region({
 					.Width = WindowLayout::LayoutLength::Percent(100),
-					.Height = WindowLayout::LayoutLength::Percent(100)
-					})
+					.Height = WindowLayout::LayoutLength::Percent(100) })
 				.Rows({
 					WindowLayout::GridTrack::Dip(40), // title
-					WindowLayout::GridTrack::Star()
-					})
+					WindowLayout::GridTrack::Star() })
 				.Columns({ WindowLayout::GridTrack::Star(), })
 				.PaddingDip({ .Left = 10, .Top = 10, .Right = 10, .Bottom = 10 })
 				.Add(m_textControl->GetHwnd(), 0, 0)
