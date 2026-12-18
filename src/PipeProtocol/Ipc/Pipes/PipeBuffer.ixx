@@ -44,35 +44,35 @@ export namespace Ipc
 		}
 
 		template<Concepts::Arithmetic T>
-		auto Add(const T& value)
+		auto Write(const T& value)
 		{
 			if constexpr (std::same_as<std::remove_cv_t<T>, bool>)
-				Add(static_cast<std::uint8_t>(value));
+				Write(static_cast<std::uint8_t>(value));
 			else
 				m_dataBuffer.append_range(std::as_bytes(std::span{ &value, 1 }));
 		}
 
 		template<Concepts::StdString TString>
-		auto Add(const TString& value)
+		auto Write(const TString& value)
 		{
 			if (value.size() > std::numeric_limits<std::uint32_t>::max())
 				throw Error::RuntimeError{ "String is too large to serialize" };
 
-			Add(static_cast<std::uint32_t>(value.size()));
+			Write(static_cast<std::uint32_t>(value.size()));
 			AppendRanges(std::as_bytes(std::span{ value }));
 		}
 
 		template<Concepts::ArithmeticOrStdString T>
-		auto Add(const std::vector<T>& value)
+		auto Write(const std::vector<T>& value)
 		{
 			if (value.size() > MaxArrayElements)
 				throw Error::RuntimeError{ "Vector is too large to serialize" };
-			Add(static_cast<std::uint32_t>(value.size()));
+			Write(static_cast<std::uint32_t>(value.size()));
 
 			if constexpr (Concepts::StdString<T> or std::same_as<T, bool>)
 			{
 				for (const auto& element : value)
-					Add(element);
+					Write(element);
 			}
 			else
 			{

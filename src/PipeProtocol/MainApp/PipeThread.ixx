@@ -125,9 +125,9 @@ export namespace MainApp
 		static auto TestB() -> void
 		{
 			auto buffer = Ipc::PipeBuffer{};
-			buffer.Add(42);
-			buffer.Add(std::string{ "Hello, world!" });
-			buffer.Add(std::wstring{ L"Hello, wide world!" });
+			buffer.Write(42);
+			buffer.Write(std::string{ "Hello, world!" });
+			buffer.Write(std::wstring{ L"Hello, wide world!" });
 			auto intValue = buffer.Read<int>();
 			auto stringValue = buffer.Read<std::string>();
 			auto wstringValue = buffer.Read<std::wstring>();
@@ -141,7 +141,7 @@ export namespace MainApp
 			{
 				auto buffer = Ipc::PipeBuffer{};
 				auto vectorValue = std::vector<int>{ 1, 2, 3, 4, 5 };
-				buffer.Add(vectorValue);
+				buffer.Write(vectorValue);
 				auto readVector = buffer.ReadArray<int>();
 				if (readVector != vectorValue)
 					throw Error::RuntimeError{ "Integer array fields did not round trip" };
@@ -150,7 +150,7 @@ export namespace MainApp
 			{
 				auto buffer = Ipc::PipeBuffer{};
 				auto vectorValue = std::vector<std::string>{ "A", "B", "C", "D", "E" };
-				buffer.Add(vectorValue);
+				buffer.Write(vectorValue);
 				auto readVector = buffer.ReadArray<std::string>();
 				if (readVector != vectorValue)
 					throw Error::RuntimeError{ "String array fields did not round trip" };
@@ -159,7 +159,7 @@ export namespace MainApp
 			{
 				auto buffer = Ipc::PipeBuffer{};
 				auto vectorValue = std::vector<std::wstring>{ L"A", L"B", L"C", L"D", L"E" };
-				buffer.Add(vectorValue);
+				buffer.Write(vectorValue);
 				auto readVector = buffer.ReadArray<std::wstring>();
 				if (readVector != vectorValue)
 					throw Error::RuntimeError{ "String array fields did not round trip" };
@@ -168,7 +168,7 @@ export namespace MainApp
 			{
 				auto buffer = Ipc::PipeBuffer{};
 				auto vectorValue = std::vector<float>{ 1.1f, 2.2f, 2.5f, 3.8f, 4.2f };
-				buffer.Add(vectorValue);
+				buffer.Write(vectorValue);
 				auto readVector = buffer.ReadArray<float>();
 				if (readVector != vectorValue)
 					throw  Error::RuntimeError{ "Float array fields did not round trip" };
@@ -177,9 +177,9 @@ export namespace MainApp
 			{
 				auto buffer = Ipc::PipeBuffer{};
 				auto vectorValue = std::vector<bool>{ true, false, true };
-				buffer.Add(true);
-				buffer.Add(vectorValue);
-				buffer.Add(42);
+				buffer.Write(true);
+				buffer.Write(vectorValue);
+				buffer.Write(42);
 				if (not buffer.Read<bool>() or buffer.ReadArray<bool>() != vectorValue or
 					buffer.Read<int>() != 42 or not buffer.empty())
 					throw Error::RuntimeError{ "Boolean fields did not round trip" };
@@ -203,20 +203,20 @@ export namespace MainApp
 
 			{
 				auto buffer = Ipc::PipeBuffer{};
-				buffer.Add(std::uint8_t{ 2 });
+				buffer.Write(std::uint8_t{ 2 });
 				expectReadFailure(buffer, [&] { (void)buffer.Read<bool>(); });
 			}
 
 			{
 				auto buffer = Ipc::PipeBuffer{};
-				buffer.Add(std::uint32_t{ 2 });
-				buffer.Add(42);
+				buffer.Write(std::uint32_t{ 2 });
+				buffer.Write(42);
 				expectReadFailure(buffer, [&] { (void)buffer.ReadArray<int>(); });
 			}
 
 			{
 				auto buffer = Ipc::PipeBuffer{};
-				buffer.Add(std::vector<std::string>{ "first", "second" });
+				buffer.Write(std::vector<std::string>{ "first", "second" });
 				buffer.GetBuffer().pop_back();
 				expectReadFailure(buffer, [&] { (void)buffer.ReadArray<std::string>(); });
 			}
