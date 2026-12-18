@@ -5,6 +5,7 @@ import :UI;
 import :Error;
 import :Fonts;
 import :Ipc;
+import :WindowLayout;
 import :MainApp.PipeThread;
 
 export namespace MainApp
@@ -51,18 +52,21 @@ export namespace MainApp
 							.OnDpiChanged = 
 								[this](const Win32::RECT& suggested, unsigned dpi)
 								{
-									m_systemFont.emplace(dpi);
-									m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
+									auto scaledSystemFont = Fonts::SystemFont{ dpi };
+									m_mainWindow->SetFontOnHierarchy(scaledSystemFont.GetFont());
+									m_panel->SetFontOnHierarchy(scaledSystemFont.GetFont());
+									m_systemFont.emplace(std::move(scaledSystemFont));
+									ApplyLayout();
 								},
 							.OnMaximized =
 								[this](unsigned width, unsigned height)
 								{
-									m_panel->ResizeToParent();
+									ApplyLayout();
 								},
 							.OnRestoreOrResizing =
 								[this](unsigned width, unsigned height)
 								{
-									m_panel->ResizeToParent();
+									ApplyLayout();
 								}
 						}
 				});
@@ -84,6 +88,28 @@ export namespace MainApp
 
 			m_pipeThread.emplace();
 			m_pipeThread->Start();
+
+			ApplyLayout();
+		}
+
+		auto ApplyLayout() -> void
+		{
+			m_panel->ResizeToParent();
+
+			WindowLayout::GridLayout{ m_panel->GetHwnd(), WindowLayout::Bounds::Client }
+				.Region({
+					.Width = WindowLayout::LayoutLength::Percent(100),
+					.Height = WindowLayout::LayoutLength::Percent(100)
+					})
+				.Rows({
+					WindowLayout::GridTrack::Dip(40), // title
+					WindowLayout::GridTrack::Star()
+					})
+				.Columns({ WindowLayout::GridTrack::Star(), })
+				.PaddingDip({ .Left = 10, .Top = 10, .Right = 10, .Bottom = 10 })
+				.Add(m_textControl->GetHwnd(), 0, 0)
+				.Apply()
+				;
 		}
 
 	private:

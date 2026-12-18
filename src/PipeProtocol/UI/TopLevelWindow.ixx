@@ -121,7 +121,6 @@ export namespace UI
 				suggested->bottom - suggested->top,
 				Win32::SetWindowPosFlags::NoZOrder | Win32::SetWindowPosFlags::NoActivate);
 
-			self.SetFontOnHierarchy(dpi);
 			if (self.m_callbacks.OnDpiChanged)
 				self.m_callbacks.OnDpiChanged(*suggested, dpi);
 			return 0;

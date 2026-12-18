@@ -30,6 +30,7 @@ export namespace UI
 		Win32::Messages::UnhandledException,
 		Win32::Messages::Timer,
 		Win32::Messages::SetFont,
+		Win32::Messages::DpiChanged,
 	};
 
 	struct WindowMessage

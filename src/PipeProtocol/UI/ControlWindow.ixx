@@ -31,6 +31,12 @@ export namespace UI
 		{
 			static_assert(Concepts::FalseType<decltype(self)>{}, "GetClassName() must be overridden in derived class");
 		}
+
+		[[nodiscard]]
+		constexpr auto GetHwnd() const noexcept -> Win32::HWND
+		{
+			return m_hwnd.get();
+		}
 	protected:
 		constexpr void Initialize(this auto&& self, const ControlCreateParams& params)
 		{
