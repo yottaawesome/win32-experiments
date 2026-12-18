@@ -153,8 +153,7 @@ export namespace UI
 					if (not wasHandled)
 					{
 						using TDerived = std::remove_cvref_t<decltype(*self)>;
-						constexpr auto GenericMessageCanBeHandled =
-							requires (TDerived target){ target->HandleMessage(Win32::HWND{}, Win32::UINT{}, Win32::WPARAM{}, Win32::LPARAM{}); };
+						constexpr auto GenericMessageCanBeHandled = requires (TDerived target) { target->HandleMessage(WindowMessage{}); };
 						if constexpr (GenericMessageCanBeHandled)
 							result = self->HandleMessage(hwnd, message, wParam, lParam);
 					}
