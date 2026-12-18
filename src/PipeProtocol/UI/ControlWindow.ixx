@@ -5,11 +5,13 @@ import :Error;
 import :Raii;
 import :Concepts;
 import :UI.Messaging;
+import :UI.Common;
 
 export namespace UI
 {
 	struct ControlCreateParams
 	{
+		unsigned ControlId = NextControlId();
 		Win32::DWORD ExStyle = 0;
 		std::optional<std::wstring> Title;
 		Win32::DWORD Style = 0;
@@ -54,7 +56,7 @@ export namespace UI
 					params.Width,
 					params.Height,
 					params.Parent,
-					params.Menu,
+					reinterpret_cast<Win32::HMENU>(static_cast<Win32::ULONG_PTR>(params.ControlId)),
 					Win32::GetModuleHandleW(nullptr),
 					&self
 				);

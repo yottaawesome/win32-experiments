@@ -3,11 +3,13 @@ import std;
 import Win32;
 import :Error;
 import :UI.ControlWindow;
+import :UI.Common;
 
 export namespace UI
 {
 	struct TextControlCreateParams
 	{
+		unsigned ControlId = NextControlId();
 		Win32::DWORD ExStyle = 0;
 		std::wstring Title;
 		Win32::DWORD Style = 0;
@@ -20,6 +22,7 @@ export namespace UI
 		operator ControlCreateParams() const
 		{
 			return ControlCreateParams{
+				.ControlId = ControlId,
 				.ExStyle = ExStyle,
 				.Title = Title,
 				.Style = Style,

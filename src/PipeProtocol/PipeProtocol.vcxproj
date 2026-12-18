@@ -201,6 +201,7 @@
     <ClCompile Include="UI\ControlWindow.ixx" />
     <ClCompile Include="UI\CustomWindow.ixx" />
     <ClCompile Include="UI\EditControl.ixx" />
+    <ClCompile Include="UI\Common.ixx" />
     <ClCompile Include="UI\Messaging.ixx" />
     <ClCompile Include="UI\Panel.ixx" />
     <ClCompile Include="UI\TextControl.ixx" />
