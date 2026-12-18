@@ -54,7 +54,6 @@ export namespace MainApp
 								{
 									auto scaledSystemFont = Fonts::SystemFont{ dpi };
 									m_mainWindow->SetFontOnHierarchy(scaledSystemFont.GetFont());
-									m_panel->SetFontOnHierarchy(scaledSystemFont.GetFont());
 									m_systemFont.emplace(std::move(scaledSystemFont));
 									ApplyLayout();
 								},
