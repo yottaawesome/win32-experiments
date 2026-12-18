@@ -4,6 +4,7 @@ import Win32;
 import :Raii;
 import :Error;
 import :UI.CustomWindow;
+import :UI.Messaging;
 
 export namespace UI
 {
@@ -95,6 +96,11 @@ export namespace UI
 				throw Error::Win32Error{ lastError, "SetWindowPos failed" };
 
 			return self;
+		}
+
+		auto HandleMessage(TypedWindowMessage<Win32::Messages::CtlColorStatic> msg) -> std::optional<Win32::LRESULT>
+		{
+			return reinterpret_cast<Win32::LRESULT>(Win32::GetStockObject(Win32::Brushes::White));
 		}
 
 	protected:
