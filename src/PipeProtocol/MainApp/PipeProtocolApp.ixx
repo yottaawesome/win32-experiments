@@ -69,6 +69,19 @@ export namespace MainApp
 			m_systemFont.emplace(m_mainWindow->GetDpiForWindow());
 			m_panel.emplace(UI::PanelCreateParams{ .Parent = m_mainWindow->GetHwnd() });
 
+			m_textControl.emplace(
+				UI::TextControlCreateParams{
+					.Title = L"Waiting for pipe connection...",
+					.Style = Win32::WindowStyles::Child | Win32::WindowStyles::Visible,
+					.X = 25,
+					.Y = 25,
+					.Width = 300,
+					.Height = 100,
+					.Parent = m_panel->GetHwnd(),
+				});
+
+			m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
+
 			m_pipeThread.emplace();
 			m_pipeThread->Start();
 		}
@@ -77,6 +90,7 @@ export namespace MainApp
 		std::optional<Fonts::SystemFont> m_systemFont;
 		std::optional<UI::TopLevelWindow> m_mainWindow;
 		std::optional<UI::Panel> m_panel;
+		std::optional<UI::TextControl> m_textControl;
 		std::optional<PipeThread> m_pipeThread;
 	};
 }

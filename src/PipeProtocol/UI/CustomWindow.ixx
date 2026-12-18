@@ -136,23 +136,25 @@ export namespace UI
 				[&]<size_t...Ix>(std::index_sequence<Ix...>) -> std::optional<LRESULT>
 				{
 					auto result = std::optional<LRESULT>{};
-					auto wasHandled = 
-						([&]<typename TMessage = TypedWindowMessage<KnownMessages[Ix]>> -> bool
+					auto wasHandled = (
+						// MSVC bug: keep the receiver (target) dependent on this lambda to avoid eager member lookup.
+						[&]<typename TMessage = TypedWindowMessage<KnownMessages[Ix]>>(auto* target) -> bool
 						{
 							if (message != TMessage::Message)
 								return false;
 
-							constexpr auto TypedMessageCanBeHandled = requires { self->HandleMessage(TMessage{}); };
+							constexpr auto TypedMessageCanBeHandled = requires { target->HandleMessage(TMessage{}); };
 							if constexpr (TypedMessageCanBeHandled)
-								result = self->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
+								result = target->HandleMessage(TMessage{ .Hwnd = hwnd, .LParam = lParam, .WParam = wParam });
 							return TypedMessageCanBeHandled;
-						}() or ...);
+						}(self) or ...);
 
 					// No strongly typed handler handled the message, but does the type support a generic handler?
 					if (not wasHandled)
 					{
-						constexpr auto GenericMessageCanBeHandled = 
-							requires { self->HandleMessage(Win32::HWND{}, Win32::UINT{}, Win32::WPARAM{}, Win32::LPARAM{}); };
+						using TDerived = std::remove_cvref_t<decltype(*self)>;
+						constexpr auto GenericMessageCanBeHandled =
+							requires (TDerived target){ target->HandleMessage(Win32::HWND{}, Win32::UINT{}, Win32::WPARAM{}, Win32::LPARAM{}); };
 						if constexpr (GenericMessageCanBeHandled)
 							result = self->HandleMessage(hwnd, message, wParam, lParam);
 					}
