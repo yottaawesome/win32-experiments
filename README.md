@@ -8,6 +8,12 @@ This repo is a science lab. It's here for me to experiment with and test general
 
 You'll need Visual Studio 2022 Community Edition or above with the _Desktop development with C++_ workload installed (Visual Studio 2019 will also probably work if you downgrade the toolset). Some samples use [boost](https://www.boost.org/) and [node](https://nodejs.org/en/). You can either configure your environment to have boost (e.g. via [vcpkg](https://vcpkg.io/)) and node or remove these samples from the solution file if you don't want them.
 
+## Related repos
+
+Stuff that started in here, that became full-fledged projects I've split off into their own repos.
+
+* [Modern C++ and Win32 UIs](https://github.com/yottaawesome/modern-cpp-and-win32-ui)
+
 ## Considerations
 
 The code is mostly adapted from existing MSDN samples or StackOverflow answers, with some minor changes and the occasional bugfix, as some MSDN samples do not even compile or have memory leaks. The code should not be assumed to be production quality, as program design, security and robustness have not been considered for these samples. The source code may suffer from bugs or other issues, such as lack of error checking, intermingling of C and C++ I/O, and security/deprecation problems. There may also be better ways of accomplishing the same functionality using other APIs or libraries. 
