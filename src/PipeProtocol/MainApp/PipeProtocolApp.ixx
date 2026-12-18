@@ -111,7 +111,9 @@ export namespace MainApp
 					.Height = WindowLayout::LayoutLength::Percent(100) })
 				.Rows({
 					WindowLayout::GridTrack::Dip(25), // title
-					WindowLayout::GridTrack::Star() })
+					WindowLayout::GridTrack::Star(), 
+					//WindowLayout::GridTrack::Dip(25) 
+				})
 				.Columns({ WindowLayout::GridTrack::Star(), })
 				.PaddingDip({ .Left = 10, .Top = 10, .Right = 10, .Bottom = 10 })
 				.Add(m_textControl->GetHwnd(), 0, 0)
