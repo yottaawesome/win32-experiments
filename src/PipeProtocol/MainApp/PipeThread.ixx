@@ -68,8 +68,9 @@ export namespace MainApp
 			auto readString = readOperation.BufferAs<std::string>();
 			bool isExpected = readString == "Lol";
 
-			TestA();
-			TestB();
+			//TestA();
+			//TestB();
+			TestC();
 		}
 
 	protected:
@@ -133,6 +134,45 @@ export namespace MainApp
 			bool isIntCorrect = intValue == 42;
 			bool isStringCorrect = stringValue == "Hello, world!";
 			bool isWStringCorrect = wstringValue == L"Hello, wide world!";
+		}
+
+		static auto TestC() -> void
+		{
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<int>{ 1, 2, 3, 4, 5 };
+				buffer.Add(vectorValue);
+				auto readVector = buffer.ReadArray<int>();
+				if (readVector != vectorValue)
+					int x = 10;
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<std::string>{ "A", "B", "C", "D", "E" };
+				buffer.Add(vectorValue);
+				auto readVector = buffer.ReadArray<std::string>();
+				if (readVector != vectorValue)
+					int x = 10;
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<std::wstring>{ L"A", L"B", L"C", L"D", L"E" };
+				buffer.Add(vectorValue);
+				auto readVector = buffer.ReadArray<std::wstring>();
+				if (readVector != vectorValue)
+					int x = 10;
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<float>{ 1.1f, 2.2f, 2.5f, 3.8f, 4.2f };
+				buffer.Add(vectorValue);
+				auto readVector = buffer.ReadArray<float>();
+				if (readVector != vectorValue)
+					int x = 10;
+			}
 		}
 	protected:
 		std::optional<Ipc::DuplexAsyncServerPipe> m_serverPipe;
