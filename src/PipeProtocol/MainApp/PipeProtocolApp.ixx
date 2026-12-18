@@ -5,6 +5,7 @@ import :UI;
 import :Error;
 import :Fonts;
 import :Ipc;
+import :Async;
 import :WindowLayout;
 import :MainApp.PipeThread;
 
@@ -30,6 +31,11 @@ export namespace MainApp
 				if (result == -1)
 				{
 					throw Error::Win32Error{ Win32::GetLastError(), "Failed to retrieve window message" };
+				}
+				else if (msg.message == Win32::WindowMessages::LogMessagesAvailable)
+				{
+					while (auto message = m_messageQueue.pop_front())
+						m_editControl->AppendLine(*message);
 				}
 				else
 				{
@@ -84,8 +90,7 @@ export namespace MainApp
 				});
 			m_editControl.emplace(
 				UI::EditControlCreateParams{
-					.Title = L"Waiting for pipe connection...",
-					.Style = Win32::WindowStyles::Child | Win32::WindowStyles::Visible | Win32::EditControl::Styles::Multiline | Win32::EditControl::Styles::ReadOnly,
+					.Title = L"",
 					.X = 25,
 					.Y = 150,
 					.Width = 500,
@@ -95,10 +100,18 @@ export namespace MainApp
 
 			m_mainWindow->SetFontOnHierarchy(m_systemFont->GetFont());
 
-			m_pipeThread.emplace();
+			m_pipeThread.emplace(
+				[this](std::wstring message)
+				{
+					m_messageQueue.emplace_back(std::move(message));
+					Win32::PostMessageW(m_mainWindow->GetHwnd(), Win32::WindowMessages::LogMessagesAvailable, 0, 0);
+				});
 			m_pipeThread->Start();
 
 			ApplyLayout();
+
+			m_editControl->AppendLine(L"Initialised main window!");
+			m_editControl->AppendLine(L"Waiting for pipe thread...");
 		}
 
 		auto ApplyLayout() -> void
@@ -123,6 +136,7 @@ export namespace MainApp
 		}
 
 	private:
+		Async::ThreadSafeQueue<std::wstring> m_messageQueue;
 		std::optional<Fonts::SystemFont> m_systemFont;
 		std::optional<UI::TopLevelWindow> m_mainWindow;
 		std::optional<UI::Panel> m_panel;

@@ -30,6 +30,13 @@ export namespace Async
 			}
 			return *this;
 		}
+
+		auto Success() const -> bool
+		{
+			if (not m_overlapped)
+				throw Error::RuntimeError{ "Buffer has no overlapped operation" };
+			return m_overlapped->Success();
+		}
 		
 		OverlappedBuffer(size_t bufferSize, BufferedFunction auto&& invoke)
 		{
@@ -55,7 +62,7 @@ export namespace Async
 		[[nodiscard]]
 		auto GetBuffer(this auto&& self) noexcept -> decltype(auto)
 		{
-			return std::forward_like<decltype(self)>(m_buffer);
+			return std::forward_like<decltype(self)>(self.m_buffer);
 		}
 
 		template<typename T>

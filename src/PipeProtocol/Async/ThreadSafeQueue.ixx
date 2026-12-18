@@ -32,6 +32,13 @@ export namespace Async
 			m_hasItems.Signal();
 		}
 
+		void emplace_back(std::convertible_to<T> auto&& value)
+		{
+			auto lock = ExclusiveLockScope{ m_mutex };
+			m_vector.emplace_back(std::forward<decltype(value)>(value));
+			m_hasItems.Signal();
+		}
+
 		[[nodiscard]]
 		auto pop_back() -> std::optional<T>
 		{
@@ -84,11 +91,13 @@ export namespace Async
 			m_hasItems.Reset();
 		}
 
+		[[nodiscard]]
 		auto GetWaitableEvent() noexcept -> ManualResetEvent&
 		{
 			return m_hasItems;
 		}
 
+		[[nodiscard]]
 		auto GetWaitableHandle() const noexcept -> Util::BorrowedHandle
 		{
 			return m_hasItems.GetHandle();

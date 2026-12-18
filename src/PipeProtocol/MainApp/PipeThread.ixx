@@ -4,20 +4,63 @@ import Win32;
 import :Error;
 import :Async;
 import :Ipc;
+import :Strings;
 
 export namespace MainApp
 {
+	struct SimpleLogger
+	{
+		std::move_only_function<auto(std::wstring)->void> LogCallback;
+
+		SimpleLogger(std::move_only_function<auto(std::wstring)->void> logCallback)
+			: LogCallback{ std::move(logCallback) }
+		{
+			if (not LogCallback)
+				throw Error::RuntimeError{ "SimpleLogger requires a valid log callback function" };
+		}
+
+		constexpr auto Log(const std::wstring& message) -> void
+		{
+			LogCallback(std::format(L"Pipe thread {}: {}", std::this_thread::get_id(), message));
+		}
+
+		template<typename... TArgs>
+		constexpr auto Log(std::wformat_string<TArgs...> fmt, TArgs&&... values) -> void
+		{
+			Log(std::format(fmt, std::forward<TArgs>(values)...));
+		}
+
+		template<typename... TArgs>
+		constexpr auto operator()(const std::wstring& message)  -> void
+		{
+			Log(message);
+		}
+
+		template<typename... TArgs>
+		constexpr auto operator()(std::wformat_string<TArgs...> fmt, TArgs&&... values)  -> void
+		{
+			Log(fmt, std::forward<TArgs>(values)...);
+		}
+	};
+
 	class PipeThread : public Async::BasicThread
 	{
 		friend class Async::BasicThread;
 	public:
-		PipeThread() = default;
+		PipeThread(std::move_only_function<auto(std::wstring)->void> pipeMessageCallback) 
+			: m_logger{std::move(pipeMessageCallback)}
+		{}
 
 	protected:
 		auto Run(this auto&& self) -> void
+		try
 		{
-			auto pipename = std::format(L"\\\\.\\pipe\\pipeprotocol-{}", std::this_thread::get_id());
+			// depending on the format of the pipe name, the system might open it as either
+			// a byte stream or a message stream.
+			self.m_logger(L"Starting...");
+			auto pipename = std::format(LR"(\\.\pipe\pipeprotocol-{})", std::this_thread::get_id());
 
+			self.m_logger(L"Creating server pipe with name: {}", pipename);
 			auto pipeServer = 
 				[pipename] -> Ipc::DuplexAsyncServerPipe
 				{
@@ -40,8 +83,10 @@ export namespace MainApp
 					return pipeServer;
 				}();
 
+			self.m_logger(L"Pipe thread waiting for client connection...");
 			auto connectOp = pipeServer.ConnectAsync();
 
+			self.m_logger(L"Pipe thread creating client pipe with name: {}", pipename);
 			auto pipeClient =
 				[pipename] -> Ipc::DuplexAsyncClientPipe
 				{
@@ -55,22 +100,77 @@ export namespace MainApp
 						});
 				}();
 
+			self.m_logger(L"Waiting for client connection...");
 			connectOp->WaitForCompletion();
 			if (not connectOp->Success())
 				throw Error::RuntimeError{ "Failed to connect pipe" };
 
-			auto writeOperation = pipeServer.WriteAsync("Lol");
-			auto readOperation = pipeClient.ReadAsync(4096);
+			self.m_logger(L"Connected to client pipe");
 
-			writeOperation->WaitForCompletion();
-			readOperation.WaitForCompletion();
+			{
+				auto writeOperation = pipeServer.WriteAsync("Lol");
+				auto readOperation = pipeClient.ReadAsync(4096);
+				writeOperation->WaitForCompletion();
+				readOperation.WaitForCompletion();
+				if (not writeOperation->Success())
+					throw Error::RuntimeError{ "Write operation failed" };
+				if (not readOperation.Success())
+					throw Error::RuntimeError{ "Read operation failed" };
+				auto readString = readOperation.BufferAs<std::string>();
+				self.m_logger(L"Completed read and write operations. Expected: {}, Got: {}", L"Lol", readString);
+			}
+			
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<int>{ 1, 2, 3, 4, 5 };
+				buffer.Write(vectorValue);
+				auto writeOperation = pipeServer.WriteAsync(buffer.GetBuffer());
+				auto readOperation = pipeClient.ReadAsync(4096);
 
-			auto readString = readOperation.BufferAs<std::string>();
-			bool isExpected = readString == "Lol";
+				writeOperation->WaitForCompletion();
+				readOperation.WaitForCompletion();
+				if (not writeOperation->Success()) 
+					throw Error::RuntimeError{ "Write operation failed" };
+				if (not readOperation.Success())
+					throw Error::RuntimeError{ "Read operation failed" };
+
+				buffer = Ipc::PipeBuffer{ readOperation.GetBuffer() };
+				auto array = buffer.ReadArray<int>();
+				vectorValue == array 
+					? self.m_logger(L"Integer array fields round trip successful") 
+					: self.m_logger(L"Integer array fields round trip failed");
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<std::string>{ "A", "B", "C", "D", "E" };
+				buffer.Write(vectorValue);
+				auto writeOperation = pipeServer.WriteAsync(buffer.GetBuffer());
+				auto readOperation = pipeClient.ReadAsync(4096);
+
+				writeOperation->WaitForCompletion();
+				readOperation.WaitForCompletion();
+				if (not writeOperation->Success())
+					throw Error::RuntimeError{ "Write operation failed" };
+				if (not readOperation.Success())
+					throw Error::RuntimeError{ "Read operation failed" };
+
+				buffer = Ipc::PipeBuffer{ readOperation.GetBuffer() };
+				auto array = buffer.ReadArray<std::string>();
+				vectorValue == array
+					? self.m_logger(L"String array fields round trip successful")
+					: self.m_logger(L"String array fields round trip failed");
+			}
 
 			//TestA();
 			//TestB();
-			TestC();
+			//TestC();
+			
+			self.m_logger(L"Pipe thread exiting");
+		}
+		catch (const std::exception& ex)
+		{
+			self.m_logger(L"Exiting with error: {}", ex.what());
 		}
 
 	protected:
@@ -222,6 +322,7 @@ export namespace MainApp
 			}
 		}
 	protected:
+		SimpleLogger m_logger;
 		std::optional<Ipc::DuplexAsyncServerPipe> m_serverPipe;
 		std::optional<Ipc::DuplexAsyncClientPipe> m_clientPipe;
 	};

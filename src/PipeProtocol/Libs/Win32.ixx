@@ -103,6 +103,7 @@ export namespace Win32
 		::FILETIME,
 		::NONCLIENTMETRICSW,
 		::ULONG_PTR,
+		::PostMessageW,
 		::MulDiv,
 		::SetNamedPipeHandleState,
 		::GetSystemTimes,
@@ -368,14 +369,15 @@ export namespace Win32
 					TCM_INSERTITEMW,
 					static_cast<WPARAM>(iItem),
 					reinterpret_cast<LPARAM>(pitem)
-				)
-				);
+				));
 		}
+
 		auto GetSelectedTab(Win32::HWND hwnd) noexcept -> int
 		{
 			return static_cast<int>(
 				SendMessageW(hwnd, TCM_GETCURSEL, 0, 0));
 		}
+
 		auto AdjustRect(Win32::HWND hwnd, bool isLarger, Win32::RECT rect) noexcept -> Win32::RECT
 		{
 			SendMessageW(hwnd, TCM_ADJUSTRECT, static_cast<WPARAM>(isLarger), reinterpret_cast<LPARAM>(&rect));
@@ -424,6 +426,23 @@ export namespace Win32
 				OEMConvert = ES_OEMCONVERT,
 				NoHideSel = ES_NOHIDESEL,
 				Number = ES_NUMBER
+			};
+		}
+
+		namespace Messages
+		{
+			enum
+			{
+				SetLimitText = EM_SETLIMITTEXT,
+				GetLimitText = EM_GETLIMITTEXT,
+				SetReadOnly = EM_SETREADONLY,
+				SetPasswordChar = EM_SETPASSWORDCHAR,
+				GetPasswordChar = EM_GETPASSWORDCHAR,
+				SetSelection = EM_SETSEL,
+				ReplaceSelection = EM_REPLACESEL,
+				GetSelection = EM_GETSEL,
+				GetLine = EM_GETLINE,
+				GetLineCount = EM_GETLINECOUNT,
 			};
 		}
 	}
@@ -903,7 +922,7 @@ export namespace Win32
 		};
 	}
 
-	namespace Messages
+	namespace WindowMessages
 	{
 		enum : UINT
 		{
@@ -956,7 +975,8 @@ export namespace Win32
 			UnhandledException = WM_APP + 1,
 			ReflectedCommand = WM_APP + 2,
 			ReflectedCtlColorStatic = WM_APP + 3,
-			ReflectedNotify = WM_APP + 4
+			ReflectedNotify = WM_APP + 4,
+			LogMessagesAvailable = WM_APP + 5,
 		};
 	}
 

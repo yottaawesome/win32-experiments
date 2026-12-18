@@ -87,7 +87,7 @@ export namespace UI
 			{
 				return Win32::DefSubclassProc(hwnd, message, wParam, lParam);
 			}
-			else if (message == Win32::Messages::NonClientDestroy)
+			else if (message == Win32::WindowMessages::NonClientDestroy)
 			{
 				Win32::RemoveWindowSubclass(hwnd, SubclassProc<TDerived>, 0);
 				self->m_hwnd.release();

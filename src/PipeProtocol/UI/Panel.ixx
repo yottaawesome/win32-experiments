@@ -106,7 +106,7 @@ export namespace UI
 				throw Error::RuntimeError{ "Invalid font handle passed to SetFontOnHierarchy()" };
 			Win32::SendMessageW(
 				self.GetHwnd(),
-				Win32::Messages::SetFont,
+				Win32::WindowMessages::SetFont,
 				reinterpret_cast<Win32::WPARAM>(font),
 				true
 			);
@@ -116,7 +116,7 @@ export namespace UI
 				{
 					Win32::SendMessageW(
 						child,
-						Win32::Messages::SetFont,
+						Win32::WindowMessages::SetFont,
 						static_cast<Win32::WPARAM>(fontValue),
 						true
 					);
@@ -127,12 +127,12 @@ export namespace UI
 			return self;
 		}
 
-		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::CtlColorStatic> msg) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::WindowMessages::CtlColorStatic> msg) -> std::optional<Win32::LRESULT>
 		{
 			return reinterpret_cast<Win32::LRESULT>(Win32::GetStockObject(Win32::Brushes::White));
 		}
 
-		/*auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::SetFont> msg) -> std::optional<Win32::LRESULT>
+		/*auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::WindowMessages::SetFont> msg) -> std::optional<Win32::LRESULT>
 		{
 			if (not self.GetHwnd())
 				return std::nullopt;

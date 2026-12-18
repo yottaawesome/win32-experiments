@@ -5,32 +5,32 @@ import Win32;
 export namespace UI
 {
 	constexpr auto KnownMessages = std::array{
-		Win32::Messages::Create,
-		Win32::Messages::Destroy,
-		Win32::Messages::Paint,
-		Win32::Messages::Size,
-		Win32::Messages::Sizing,
-		Win32::Messages::ExitSizeMove,
-		Win32::Messages::ButtonClick,
-		Win32::Messages::KeyDown,
-		Win32::Messages::KeyUp,
-		Win32::Messages::LeftButtonUp,
-		Win32::Messages::Command,
-		Win32::Messages::Notify,
-		Win32::Messages::DrawItem,
-		Win32::Messages::MouseHover,
-		Win32::Messages::MouseLeave,
-		Win32::Messages::MouseMove,
-		Win32::Messages::EraseBackground,
-		Win32::Messages::NonClientDestroy,
-		Win32::Messages::CtlColorStatic,
-		Win32::Messages::ReflectedCommand,
-		Win32::Messages::ReflectedCtlColorStatic,
-		Win32::Messages::ReflectedNotify,
-		Win32::Messages::UnhandledException,
-		Win32::Messages::Timer,
-		Win32::Messages::SetFont,
-		Win32::Messages::DpiChanged,
+		Win32::WindowMessages::Create,
+		Win32::WindowMessages::Destroy,
+		Win32::WindowMessages::Paint,
+		Win32::WindowMessages::Size,
+		Win32::WindowMessages::Sizing,
+		Win32::WindowMessages::ExitSizeMove,
+		Win32::WindowMessages::ButtonClick,
+		Win32::WindowMessages::KeyDown,
+		Win32::WindowMessages::KeyUp,
+		Win32::WindowMessages::LeftButtonUp,
+		Win32::WindowMessages::Command,
+		Win32::WindowMessages::Notify,
+		Win32::WindowMessages::DrawItem,
+		Win32::WindowMessages::MouseHover,
+		Win32::WindowMessages::MouseLeave,
+		Win32::WindowMessages::MouseMove,
+		Win32::WindowMessages::EraseBackground,
+		Win32::WindowMessages::NonClientDestroy,
+		Win32::WindowMessages::CtlColorStatic,
+		Win32::WindowMessages::ReflectedCommand,
+		Win32::WindowMessages::ReflectedCtlColorStatic,
+		Win32::WindowMessages::ReflectedNotify,
+		Win32::WindowMessages::UnhandledException,
+		Win32::WindowMessages::Timer,
+		Win32::WindowMessages::SetFont,
+		Win32::WindowMessages::DpiChanged,
 	};
 
 	struct WindowMessage
@@ -50,5 +50,5 @@ export namespace UI
 		static inline constexpr auto Message = VMessage;
 	};
 
-	using DestroyMessage = TypedWindowMessage<Win32::Messages::Destroy>;
+	using DestroyMessage = TypedWindowMessage<Win32::WindowMessages::Destroy>;
 }

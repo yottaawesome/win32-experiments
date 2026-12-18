@@ -82,18 +82,19 @@ export namespace UI
 			};
 		}
 
+		// Enumerates all direct and indirect child windows of the top-level window and sets the font for each one.
 		auto SetFontOnHierarchy(this auto&& self, Win32::HFONT font) -> decltype(self)
 		{
 			if (not self.GetHwnd())
 				return self;
 			if (not font)
 				throw Error::RuntimeError{ "Invalid font handle passed to SetFontOnHierarchy()" };
-			Win32::SendMessageW(self.GetHwnd(), Win32::Messages::SetFont, reinterpret_cast<Win32::WPARAM>(font), true);
+			Win32::SendMessageW(self.GetHwnd(), Win32::WindowMessages::SetFont, reinterpret_cast<Win32::WPARAM>(font), true);
 			Win32::EnumChildWindows(
 				self.GetHwnd(),
 				[](Win32::HWND child, Win32::LPARAM fontValue) -> Win32::BOOL
 				{
-					Win32::SendMessageW(child, Win32::Messages::SetFont, static_cast<Win32::WPARAM>(fontValue), true);
+					Win32::SendMessageW(child, Win32::WindowMessages::SetFont, static_cast<Win32::WPARAM>(fontValue), true);
 					return true;
 				},
 				reinterpret_cast<Win32::LPARAM>(font)
@@ -101,13 +102,13 @@ export namespace UI
 			return self;
 		}
 
-		auto HandleMessage(TypedWindowMessage<Win32::Messages::Destroy> message) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(TypedWindowMessage<Win32::WindowMessages::Destroy> message) -> std::optional<Win32::LRESULT>
 		{
 			Win32::PostQuitMessage(0);
 			return std::nullopt;
 		}
 
-		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::DpiChanged> message) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::WindowMessages::DpiChanged> message) -> std::optional<Win32::LRESULT>
 		{
 			auto dpi = Win32::HiWord(message.WParam);
 			const auto suggested = reinterpret_cast<const Win32::RECT*>(message.LParam);
@@ -126,7 +127,7 @@ export namespace UI
 			return 0;
 		}
 
-		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::Size> message) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::WindowMessages::Size> message) -> std::optional<Win32::LRESULT>
 		{
 			switch (message.WParam)
 			{

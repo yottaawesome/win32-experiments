@@ -198,6 +198,8 @@
     <ClCompile Include="MainApp\PipeThread.ixx" />
     <ClCompile Include="PipeProtocol.ixx" />
     <ClCompile Include="Raii\Raii.ixx" />
+    <ClCompile Include="Strings\Functions.ixx" />
+    <ClCompile Include="Strings\Strings.ixx" />
     <ClCompile Include="UI\ControlWindow.ixx" />
     <ClCompile Include="UI\CustomWindow.ixx" />
     <ClCompile Include="UI\EditControl.ixx" />

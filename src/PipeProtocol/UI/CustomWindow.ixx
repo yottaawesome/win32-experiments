@@ -118,7 +118,7 @@ export namespace UI
 			// Destroy messages are special, because we need to detach the self pointer from the window
 			// to prevent a double delete when the window is destructed. We still check to see if the 
 			// derived class has a handler for the destroy message.
-			if (message == Win32::Messages::NonClientDestroy)
+			if (message == Win32::WindowMessages::NonClientDestroy)
 			{
 				constexpr auto HandlesDestroyMessage = requires { self->HandleMessage(DestroyMessage{}); };
 				if constexpr (HandlesDestroyMessage)
