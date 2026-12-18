@@ -28,7 +28,8 @@ export namespace UI
 		Win32::Messages::ReflectedCtlColorStatic,
 		Win32::Messages::ReflectedNotify,
 		Win32::Messages::UnhandledException,
-		Win32::Messages::Timer
+		Win32::Messages::Timer,
+		Win32::Messages::SetFont,
 	};
 
 	struct WindowMessage

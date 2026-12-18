@@ -172,6 +172,7 @@
     <ClCompile Include="Async\Threads.ixx" />
     <ClCompile Include="Async\ThreadSafeQueue.ixx" />
     <ClCompile Include="Concepts\Concepts.ixx" />
+    <ClCompile Include="Dpi\Dpi.ixx" />
     <ClCompile Include="Error\Error.ixx" />
     <ClCompile Include="Error\Functions.ixx" />
     <ClCompile Include="Error\RuntimeError.ixx" />
@@ -215,6 +216,14 @@
     <ClCompile Include="Util\Misc.ixx" />
     <ClCompile Include="Util\SaturatingArithmetic.ixx" />
     <ClCompile Include="Util\Util.ixx" />
+    <ClCompile Include="WindowLayout\BasicLayout.ixx" />
+    <ClCompile Include="WindowLayout\Common.ixx" />
+    <ClCompile Include="WindowLayout\Geometry.ixx" />
+    <ClCompile Include="WindowLayout\GridLayout.ixx" />
+    <ClCompile Include="WindowLayout\StackLayout.ixx" />
+    <ClCompile Include="WindowLayout\Types.ixx" />
+    <ClCompile Include="WindowLayout\UniformRowLayout.ixx" />
+    <ClCompile Include="WindowLayout\WindowLayout.ixx" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="PipeProtocol.rc" />

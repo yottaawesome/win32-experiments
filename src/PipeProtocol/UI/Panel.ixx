@@ -98,10 +98,27 @@ export namespace UI
 			return self;
 		}
 
-		auto HandleMessage(TypedWindowMessage<Win32::Messages::CtlColorStatic> msg) -> std::optional<Win32::LRESULT>
+		auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::CtlColorStatic> msg) -> std::optional<Win32::LRESULT>
 		{
 			return reinterpret_cast<Win32::LRESULT>(Win32::GetStockObject(Win32::Brushes::White));
 		}
+
+		/*auto HandleMessage(this auto&& self, TypedWindowMessage<Win32::Messages::SetFont> msg) -> std::optional<Win32::LRESULT>
+		{
+			if (not self.GetHwnd())
+				return std::nullopt;
+			auto font = reinterpret_cast<Win32::HFONT>(msg.WParam);
+			Win32::EnumChildWindows(
+				self.GetHwnd(),
+				[](Win32::HWND child, Win32::LPARAM fontValue) -> Win32::BOOL
+				{
+					Win32::SendMessageW(child, Win32::Messages::SetFont, static_cast<Win32::WPARAM>(fontValue), true);
+					return true;
+				},
+				reinterpret_cast<Win32::LPARAM>(font)
+			);
+			return std::nullopt;
+		}*/
 
 	protected:
 		PanelCallbacks m_callbacks;

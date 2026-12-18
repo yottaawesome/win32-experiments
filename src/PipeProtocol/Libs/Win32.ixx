@@ -102,6 +102,7 @@ export namespace Win32
 		::SP_DEVINFO_DATA,
 		::FILETIME,
 		::NONCLIENTMETRICSW,
+		::MulDiv,
 		::SetNamedPipeHandleState,
 		::GetSystemTimes,
 		::SystemParametersInfoForDpi,
