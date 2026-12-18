@@ -144,7 +144,7 @@ export namespace MainApp
 				buffer.Add(vectorValue);
 				auto readVector = buffer.ReadArray<int>();
 				if (readVector != vectorValue)
-					int x = 10;
+					throw Error::RuntimeError{ "Integer array fields did not round trip" };
 			}
 
 			{
@@ -153,7 +153,7 @@ export namespace MainApp
 				buffer.Add(vectorValue);
 				auto readVector = buffer.ReadArray<std::string>();
 				if (readVector != vectorValue)
-					int x = 10;
+					throw Error::RuntimeError{ "String array fields did not round trip" };
 			}
 
 			{
@@ -162,7 +162,7 @@ export namespace MainApp
 				buffer.Add(vectorValue);
 				auto readVector = buffer.ReadArray<std::wstring>();
 				if (readVector != vectorValue)
-					int x = 10;
+					throw Error::RuntimeError{ "String array fields did not round trip" };
 			}
 
 			{
@@ -171,7 +171,54 @@ export namespace MainApp
 				buffer.Add(vectorValue);
 				auto readVector = buffer.ReadArray<float>();
 				if (readVector != vectorValue)
-					int x = 10;
+					throw  Error::RuntimeError{ "Float array fields did not round trip" };
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				auto vectorValue = std::vector<bool>{ true, false, true };
+				buffer.Add(true);
+				buffer.Add(vectorValue);
+				buffer.Add(42);
+				if (not buffer.Read<bool>() or buffer.ReadArray<bool>() != vectorValue or
+					buffer.Read<int>() != 42 or not buffer.empty())
+					throw Error::RuntimeError{ "Boolean fields did not round trip" };
+			}
+
+			auto expectReadFailure = [](Ipc::PipeBuffer& buffer, auto read) -> void
+			{
+				const auto original = buffer.GetBuffer();
+				try
+				{
+					read();
+				}
+				catch (const Error::RuntimeError&)
+				{
+					if (buffer.GetBuffer() != original)
+						throw Error::RuntimeError{ "Failed read consumed bytes" };
+					return;
+				}
+				throw Error::RuntimeError{ "Invalid buffer was accepted" };
+			};
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				buffer.Add(std::uint8_t{ 2 });
+				expectReadFailure(buffer, [&] { (void)buffer.Read<bool>(); });
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				buffer.Add(std::uint32_t{ 2 });
+				buffer.Add(42);
+				expectReadFailure(buffer, [&] { (void)buffer.ReadArray<int>(); });
+			}
+
+			{
+				auto buffer = Ipc::PipeBuffer{};
+				buffer.Add(std::vector<std::string>{ "first", "second" });
+				buffer.GetBuffer().pop_back();
+				expectReadFailure(buffer, [&] { (void)buffer.ReadArray<std::string>(); });
 			}
 		}
 	protected:

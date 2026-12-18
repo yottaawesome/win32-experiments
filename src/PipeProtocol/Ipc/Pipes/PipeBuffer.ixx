@@ -5,10 +5,11 @@ import :Concepts;
 
 export namespace Ipc
 {
-	// TODO: consider using std::bit_cast for constexpr compatibility
 	class PipeBuffer
 	{
 	public:
+		static constexpr auto MaxArrayElements = std::uint32_t{ 1'048'576 };
+
 		constexpr PipeBuffer() = default;
 		constexpr PipeBuffer(std::vector<std::byte> buffer)
 			: m_dataBuffer(std::move(buffer))
@@ -43,13 +44,16 @@ export namespace Ipc
 		}
 
 		template<Concepts::Arithmetic T>
-		constexpr auto Add(const T& value)
+		auto Add(const T& value)
 		{
-			m_dataBuffer.append_range(std::as_bytes(std::span{ &value, 1 }));
+			if constexpr (std::same_as<std::remove_cv_t<T>, bool>)
+				Add(static_cast<std::uint8_t>(value));
+			else
+				m_dataBuffer.append_range(std::as_bytes(std::span{ &value, 1 }));
 		}
 
 		template<Concepts::StdString TString>
-		constexpr auto Add(const TString& value)
+		auto Add(const TString& value)
 		{
 			if (value.size() > std::numeric_limits<std::uint32_t>::max())
 				throw Error::RuntimeError{ "String is too large to serialize" };
@@ -59,19 +63,16 @@ export namespace Ipc
 		}
 
 		template<Concepts::ArithmeticOrStdString T>
-		constexpr auto Add(const std::vector<T>& value)
+		auto Add(const std::vector<T>& value)
 		{
-			// Add the vector's element count so we know how big the vector is when deserializing
-			if (value.size() > std::numeric_limits<std::uint32_t>::max())
+			if (value.size() > MaxArrayElements)
 				throw Error::RuntimeError{ "Vector is too large to serialize" };
 			Add(static_cast<std::uint32_t>(value.size()));
 
-			if constexpr (Concepts::StdString<T>)
+			if constexpr (Concepts::StdString<T> or std::same_as<T, bool>)
 			{
-				for (const auto& str : value)
-				{
-					Add(str);
-				}
+				for (const auto& element : value)
+					Add(element);
 			}
 			else
 			{
@@ -79,53 +80,88 @@ export namespace Ipc
 			}
 		}
 
-		template<Concepts::Arithmetic T>
+		template<Concepts::ArithmeticOrStdString T>
 		[[nodiscard]]
-		constexpr auto Read() -> T
+		auto Read() -> T
 		{
-			if (m_dataBuffer.size() < sizeof(T))
-				throw Error::RuntimeError{ "Buffer is too small to deserialize field" };
-			auto value = T{};
-			std::memcpy(std::addressof(value), m_dataBuffer.data(), sizeof(T));
-			m_dataBuffer.erase(m_dataBuffer.begin(), m_dataBuffer.begin() + sizeof(T));
-			return value;
-		}
-
-		template<Concepts::StdString TString>
-		constexpr auto Read() -> TString
-		{
-			// Get the character count of the string from the buffer
-			auto stringSizeChars = Read<std::uint32_t>();
-			// Calculate the string bytes
-			auto stringSizeBytes = stringSizeChars * sizeof(TString::value_type);
-			if (m_dataBuffer.size() < stringSizeBytes)
-				throw Error::RuntimeError{ "Buffer is too small to deserialize string data" };
-			auto value = TString(stringSizeChars, '\0');
-			std::memcpy(value.data(), m_dataBuffer.data(), stringSizeBytes);
-			m_dataBuffer.erase(m_dataBuffer.begin(), m_dataBuffer.begin() + stringSizeBytes);
+			auto remaining = std::span<const std::byte>{ m_dataBuffer };
+			auto value = ReadValue<T>(remaining);
+			CommitRead(remaining);
 			return value;
 		}
 
 		template<Concepts::ArithmeticOrStdString T>
 		[[nodiscard]]
-		constexpr auto ReadArray() -> std::vector<T>
+		auto ReadArray() -> std::vector<T>
 		{
-			// Get the number of serialized elements
-			// Reserve space for the number of serialized elements
-			auto value = std::vector<T>{};
-			auto vectorSize = Read<std::uint32_t>();
-			value.reserve(vectorSize);
+			auto remaining = std::span<const std::byte>{ m_dataBuffer };
+			auto vectorSize = ReadValue<std::uint32_t>(remaining);
+			if (vectorSize > MaxArrayElements)
+				throw Error::RuntimeError{ "Vector is too large to deserialize" };
+			if (vectorSize > remaining.size() / MinimumFieldSize<T>())
+				throw Error::RuntimeError{ "Buffer is too small to deserialize vector data" };
 
-			// Deserialize each element and add it to the vector
+			auto value = std::vector<T>{};
+			value.reserve(vectorSize);
 			for (auto i = std::uint32_t{}; i < vectorSize; ++i)
-			{
-				value.push_back(Read<T>());
-			}
+				value.push_back(ReadValue<T>(remaining));
+
+			CommitRead(remaining);
 			return value;
 		}
 
 	private:
-		constexpr auto AppendRanges(this auto&& self, auto&&...ranges) -> decltype(self)
+		template<Concepts::ArithmeticOrStdString T>
+		static constexpr auto MinimumFieldSize() -> std::size_t
+		{
+			if constexpr (Concepts::StdString<T>)
+				return sizeof(std::uint32_t);
+			else if constexpr (std::same_as<T, bool>)
+				return sizeof(std::uint8_t);
+			else
+				return sizeof(T);
+		}
+
+		template<Concepts::Arithmetic T>
+		static auto ReadValue(std::span<const std::byte>& remaining) -> T
+		{
+			if constexpr (std::same_as<std::remove_cv_t<T>, bool>)
+			{
+				auto byte = ReadValue<std::uint8_t>(remaining);
+				if (byte > 1)
+					throw Error::RuntimeError{ "Invalid serialized Boolean value" };
+				return byte != 0;
+			}
+			else
+			{
+				if (remaining.size() < sizeof(T))
+					throw Error::RuntimeError{ "Buffer is too small to deserialize field" };
+				auto value = T{};
+				std::memcpy(std::addressof(value), remaining.data(), sizeof(T));
+				remaining = remaining.subspan(sizeof(T));
+				return value;
+			}
+		}
+
+		template<Concepts::StdString TString>
+		static auto ReadValue(std::span<const std::byte>& remaining) -> TString
+		{
+			auto stringSizeChars = ReadValue<std::uint32_t>(remaining);
+			auto stringSizeBytes = stringSizeChars * sizeof(TString::value_type);
+			if (remaining.size() < stringSizeBytes)
+				throw Error::RuntimeError{ "Buffer is too small to deserialize string data" };
+			auto value = TString(stringSizeChars, '\0');
+			std::memcpy(value.data(), remaining.data(), stringSizeBytes);
+			remaining = remaining.subspan(stringSizeBytes);
+			return value;
+		}
+
+		auto CommitRead(std::span<const std::byte> remaining) noexcept -> void
+		{
+			m_dataBuffer.erase(m_dataBuffer.begin(), m_dataBuffer.begin() + (std::ssize(m_dataBuffer) - std::ssize(remaining)));
+		}
+
+		auto AppendRanges(this auto&& self, auto&&...ranges) -> decltype(self)
 		{
 			auto newSize = self.m_dataBuffer.size() + (ranges.size() + ...);
 			// Don't use resize() here, the append_range() lines will append to the buffer instead of filling the resize()-d space.
