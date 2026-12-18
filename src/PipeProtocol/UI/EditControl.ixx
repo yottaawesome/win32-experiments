@@ -10,9 +10,14 @@ export namespace UI
 	struct EditControlCreateParams
 	{
 		unsigned ControlId = NextControlId();
-		Win32::DWORD ExStyle = 0;
+		Win32::DWORD ExStyle = Win32::WindowStylesExtended::ClientEdge;
 		std::wstring Title;
-		Win32::DWORD Style = 0;
+		Win32::DWORD Style = 
+			Win32::WindowStyles::Child 
+			| Win32::WindowStyles::Visible 
+			| Win32::EditControl::Styles::Left
+			| Win32::EditControl::Styles::Multiline
+			| Win32::EditControl::Styles::ReadOnly;
 		int X = 0;
 		int Y = 0;
 		int Width = 100;
@@ -40,6 +45,8 @@ export namespace UI
 	public:
 		EditControl(EditControlCreateParams params)
 		{
+			if (not params.Parent)
+				throw Error::RuntimeError{ "EditControl must have a parent window" };
 			Initialize(static_cast<ControlCreateParams>(params));
 		}
 

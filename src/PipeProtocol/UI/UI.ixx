@@ -6,3 +6,4 @@ export import :UI.Window;
 export import :UI.Panel;
 export import :UI.EditControl;
 export import :UI.TextControl;
+export import :UI.Common;

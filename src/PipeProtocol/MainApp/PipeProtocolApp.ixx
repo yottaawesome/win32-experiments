@@ -74,12 +74,22 @@ export namespace MainApp
 
 			m_textControl.emplace(
 				UI::TextControlCreateParams{
-					.Title = L"Waiting for pipe connection...",
+					.Title = L"Application log",
 					.Style = Win32::WindowStyles::Child | Win32::WindowStyles::Visible,
 					.X = 25,
 					.Y = 25,
 					.Width = 300,
 					.Height = 100,
+					.Parent = m_panel->GetHwnd(),
+				});
+			m_editControl.emplace(
+				UI::EditControlCreateParams{
+					.Title = L"Waiting for pipe connection...",
+					.Style = Win32::WindowStyles::Child | Win32::WindowStyles::Visible | Win32::EditControl::Styles::Multiline | Win32::EditControl::Styles::ReadOnly,
+					.X = 25,
+					.Y = 150,
+					.Width = 500,
+					.Height = 300,
 					.Parent = m_panel->GetHwnd(),
 				});
 
@@ -100,11 +110,12 @@ export namespace MainApp
 					.Width = WindowLayout::LayoutLength::Percent(100),
 					.Height = WindowLayout::LayoutLength::Percent(100) })
 				.Rows({
-					WindowLayout::GridTrack::Dip(40), // title
+					WindowLayout::GridTrack::Dip(25), // title
 					WindowLayout::GridTrack::Star() })
 				.Columns({ WindowLayout::GridTrack::Star(), })
 				.PaddingDip({ .Left = 10, .Top = 10, .Right = 10, .Bottom = 10 })
 				.Add(m_textControl->GetHwnd(), 0, 0)
+				.Add(m_editControl->GetHwnd(), 1, 0)
 				.Apply()
 				;
 		}
@@ -114,6 +125,7 @@ export namespace MainApp
 		std::optional<UI::TopLevelWindow> m_mainWindow;
 		std::optional<UI::Panel> m_panel;
 		std::optional<UI::TextControl> m_textControl;
+		std::optional<UI::EditControl> m_editControl;
 		std::optional<PipeThread> m_pipeThread;
 	};
 }

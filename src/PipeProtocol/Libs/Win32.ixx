@@ -404,6 +404,30 @@ export namespace Win32
 		constexpr auto Static = WC_STATIC;
 	}
 
+	namespace EditControl
+	{
+		namespace Styles
+		{
+			enum
+			{
+				Left = ES_LEFT,
+				Center = ES_CENTER,
+				Right = ES_RIGHT,
+				Multiline = ES_MULTILINE,
+				Uppercase = ES_UPPERCASE,
+				Lowercase = ES_LOWERCASE,
+				Password = ES_PASSWORD,
+				ReadOnly = ES_READONLY,
+				WantReturn = ES_WANTRETURN,
+				AutoVerticalScroll = ES_AUTOVSCROLL,
+				AutoHorizontalScroll = ES_AUTOHSCROLL,
+				OEMConvert = ES_OEMCONVERT,
+				NoHideSel = ES_NOHIDESEL,
+				Number = ES_NUMBER
+			};
+		}
+	}
+
 	namespace ICC
 	{
 		enum
